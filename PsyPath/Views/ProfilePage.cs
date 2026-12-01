@@ -219,16 +219,13 @@ public class ProfilePage : DataPage
 
         if (p.History.Count == 0)
             hist.Children.Add(Ui.Text("Пока пусто. Пройди любой опросник на вкладке «Опросники».", 12, Pal.Ink2));
-        foreach (var h in p.History.Take(15))
+        foreach (var h in p.History)
         {
-            var item = new VerticalStackLayout { Spacing = 2 };
-            item.Children.Add(Ui.Text($"{h.Title.ToUpperInvariant()}  //  {h.Date}", 10, Pal.Ink2, true));
-            item.Children.Add(Ui.Text(h.Headline, 14, Pal.Ink, true));
-            foreach (var line in h.Lines)
-                item.Children.Add(Ui.Text("▸ " + line, 11));
-            hist.Children.Add(Ui.Card(item, Pal.Paper2, 10));
+            var row = new Btn($"{h.Date}   {h.Title}   ▸", Pal.Paper2, null, 14);
+            row.Clicked += async (_, _) => await Push(new AttemptPage(h));
+            hist.Children.Add(row);
         }
-        stack.Children.Add(Ui.Card(hist, Pal.Paper, 12));
+
 
         var ach = new VerticalStackLayout { Spacing = 4 };
         ach.Children.Add(Ui.Text("ДОСТИЖЕНИЯ", 12, Pal.RedInk, true));
@@ -248,6 +245,7 @@ public class ProfilePage : DataPage
             ach.Children.Add(row);
         }
         stack.Children.Add(Ui.Card(ach, Pal.Paper, 12));
+        stack.Children.Add(Ui.Card(hist, Pal.Paper, 12));
 
         stack.Children.Add(Ui.Text("Психея — учебный тренажёр по психологии. Что значит термин или обозначение из урока, можно узнать в справочнике.", 11, Pal.Ink2));
 
@@ -274,5 +272,17 @@ public class ProfilePage : DataPage
 
         SetBody(root);
         return scroll;
+    }
+}
+
+sealed class AttemptPage : AdminBase
+{
+    public AttemptPage(QHistoryItem attempt)
+    {
+        var item = new VerticalStackLayout { Spacing = 6 };
+        item.Children.Add(Ui.Text($"{attempt.Title} · {attempt.Date}", 12, Pal.Ink2, true));
+        item.Children.Add(Ui.Text(attempt.Headline, 14, Pal.Ink, true));
+        foreach (var line in attempt.Lines) item.Children.Add(Ui.Text("▸ " + line, 12));
+        Show("РЕЗУЛЬТАТ", Ui.Card(item, Pal.Paper, 12));
     }
 }

@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../PsyPath/Services/AdminStore.cs" Link="AdminStore.cs" />
     <ProjectReference Include="../../server/PsyPath.Api/PsyPath.Api.csproj" />
     <Compile Include="../../PsyPath/Services/Api.cs" Link="ClientApi.cs" />
   </ItemGroup>

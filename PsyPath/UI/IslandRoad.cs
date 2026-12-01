@@ -122,7 +122,7 @@ public class IslandRoad : ContentView
         {
             var (view, size) = stops[i];
             var p = spots[i];
-            AbsoluteLayout.SetLayoutBounds(view, new Rect(p.X * w - size / 2, p.Y * h - size / 2, size, size));
+            AbsoluteLayout.SetLayoutBounds(view, new Rect(Math.Clamp(p.X * w - size / 2, 0, Math.Max(0, w - size)), p.Y * h - size / 2, size, size));
         }
         if (bubble is { } b)
         {

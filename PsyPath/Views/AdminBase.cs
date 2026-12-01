@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using PsyPath.UI;
+using PsyPath.Services;
 
 namespace PsyPath.Views;
 
@@ -64,6 +65,31 @@ public abstract class AdminBase : BasePage
             root.Children.Add(bottom);
         }
         SetBody(root);
+    }
+
+    CancellationTokenSource? retry;
+
+    protected void RetryOffline(ApiResult result, Func<Task> reload)
+    {
+        retry?.Cancel();
+        if (result.Status != 0 && result.Status < 500) return;
+        retry = new CancellationTokenSource();
+        _ = Retry(retry.Token);
+        async Task Retry(CancellationToken cancel)
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(20), cancel);
+                if (Api.User?.IsAdmin == true && Window != null) await reload();
+            }
+            catch (OperationCanceledException) { }
+        }
+    }
+
+    protected override void OnDisappearing()
+    {
+        retry?.Cancel();
+        base.OnDisappearing();
     }
 
     // экран редактора переопределяет, чтобы спросить про несохранённые правки

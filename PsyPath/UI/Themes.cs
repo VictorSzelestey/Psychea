@@ -36,7 +36,7 @@ public static class Themes
         new("sea", "Море", 150,
             C("#DCE9F6"), C("#CFE0F2"), C("#C2D6EC"), C("#F6FAFE"), C("#E6F0FA"), C("#C6D9EE"),
             C("#1D3557"), C("#3A5679"), C("#2A67A6"), C("#BFD8F2"), C("#1F5794"), C("#9FB6CF")),
-        new("rose", "Роза", 150,
+        new("rose", "Роза", 0,
             C("#F7E1EA"), C("#F1D3E0"), C("#EAC5D6"), C("#FFF7FA"), C("#FBEAF1"), C("#EDCADB"),
             C("#5B1F3D"), C("#7A3F5C"), C("#8E3B7A"), C("#F2C2D7"), C("#7E2E68"), C("#CFA2B8")),
         // тёмная: светлый текст, а кнопки — светлые заливки с тёмной надписью

@@ -56,6 +56,7 @@ public static class Api
     {
         var updated = user.Deserialize<ApiUser>(Web);
         if (updated != User) AppState.AccountChanged();
+        if (User is { IsAdmin: true } prior && (updated?.Id != prior.Id || !updated.IsAdmin)) AdminStore.Forget(prior.Id);
         User = updated;
         Preferences.Default.Set("user", JsonSerializer.Serialize(User, Web));
     }
@@ -79,12 +80,15 @@ public static class Api
         token = body.GetProperty("token").GetString();
         UpdateUser(body.GetProperty("user"));
         await SecureStorage.Default.SetAsync("token", token!);
+        _ = AdminStore.Warm();
     }
 
     // новый токен вместо старого: пока приложение запускают, сессия не истекает
     public static async Task<ApiResult> RefreshSession()
     {
+        var session = token;
         var r = await Send(HttpMethod.Post, "/api/auth/refresh");
+        if (session != token) return new(false, 409, "Аккаунт изменился");
         if (r.Ok) await SetSession(r.Body);
         return r;
     }
@@ -107,8 +111,16 @@ public static class Api
     public static Task<ApiResult> Content(string name) => Send(HttpMethod.Get, $"/api/content/{name}");
 
     public static Task<ApiResult> AdminStats() => Send(HttpMethod.Get, "/api/admin/stats");
-    public static Task<ApiResult> AdminUsers() => Send(HttpMethod.Get, "/api/admin/users");
-    public static Task<ApiResult> AdminUser(long id) => Send(HttpMethod.Get, $"/api/admin/users/{id}");
+    internal static Task<ApiResult> Read(string path) => Send(HttpMethod.Get, path);
+    public static Task<ApiResult> AdminSummary() => AdminStore.Fetch("summary", "/api/admin/summary");
+    public static Task<ApiResult> AdminUsers(int page) => AdminStore.Fetch($"page/{page}", $"/api/admin/users?page={page}");
+    public static Task<ApiResult> AdminUser(long id) => AdminStore.Fetch($"user/{id}", $"/api/admin/users/{id}");
+    internal static Task<ApiResult> SendEdit(PendingEdit edit) =>
+        Send(HttpMethod.Put, $"/api/admin/users/{edit.Target}/metrics", edit);
+    public static Task<ApiResult> Message(string login, string text) =>
+        Send(HttpMethod.Post, "/api/staff/messages", new { login, text });
+    public static Task<ApiResult> Inbox() => Read("/api/me/inbox");
+    public static Task<ApiResult> Acknowledge(long id) => Send(HttpMethod.Delete, $"/api/me/inbox/{id}");
     // role: user, manager или admin; снять роль администратора сервер не даст
     public static Task<ApiResult> SetRole(long id, string role) =>
         Send(HttpMethod.Put, $"/api/admin/users/{id}/role", new { role });
@@ -139,7 +151,7 @@ public static class Api
             using var resp = await Http.SendAsync(req);
             var text = await resp.Content.ReadAsStringAsync();
             JsonElement body = default;
-            if (text.Length > 0)
+            if (text.Length > 0 && (resp.IsSuccessStatusCode || resp.Content.Headers.ContentType?.MediaType?.Contains("json") == true))
             {
                 using var doc = JsonDocument.Parse(text);
                 body = doc.RootElement.Clone();

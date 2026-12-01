@@ -5,6 +5,7 @@ namespace PsyPath.Views;
 
 public class AdminUsersPage : AdminBase
 {
+    int page;
     bool loading;
     public AdminUsersPage()
     {
@@ -22,8 +23,11 @@ public class AdminUsersPage : AdminBase
             return;
         }
         loading = true;
-        var r = await Api.AdminUsers();
+        var r = await Api.AdminUsers(page);
+        var summary = await Api.AdminSummary();
         loading = false;
+        RetryOffline(r, Load);
+        if (Api.User?.IsAdmin != true) { Show("ПОЛЬЗОВАТЕЛИ", Message("Нет доступа")); return; }
         if (!r.Ok)
         {
             Show("ПОЛЬЗОВАТЕЛИ", Message(r.Error, Pal.RedInk));
@@ -36,7 +40,7 @@ public class AdminUsersPage : AdminBase
         {
             count++;
             string role = u.GetProperty("role").GetString() ?? "";
-            string caption = role switch { "admin" => "  //  АДМИН", "manager" => "  //  МЕНЕДЖЕР", _ => "" };
+            string caption = role switch { "admin" => "  //  АДМИН", "manager" => "  //  МЕНЕДЖЕР", _ => "  //  ПОЛЬЗОВАТЕЛЬ" };
             var lastActive = u.GetProperty("lastActive");
             var box = new VerticalStackLayout { Spacing = 3 };
             box.Children.Add(Ui.Text(
@@ -54,7 +58,14 @@ public class AdminUsersPage : AdminBase
             Ui.OnTap(card, async () => await Push(new AdminUserPage(id)));
             stack.Children.Add(card);
         }
-        stack.Children.Insert(0, Ui.Text($"ВСЕГО: {count}. Нажми на пользователя, чтобы открыть его опросники и уроки.", 12, Pal.Ink2, true));
+        stack.Children.Insert(0, Message(r.Error));
+        if (summary.Ok)
+        {
+            var o = summary.Body;
+            stack.Children.Insert(0, Message($"Всего {o.GetProperty("users")} · Администраторы {o.GetProperty("admins")} · Менеджеры {o.GetProperty("managers")}"));
+        }
+        if (page > 0) stack.Children.Add(Form.Link("◀ Предыдущая", Pal.Ink, async () => { page--; await Load(); }));
+        if (count == 25) stack.Children.Add(Form.Link("Следующая ▶", Pal.Ink, async () => { page++; await Load(); }));
         Show("ПОЛЬЗОВАТЕЛИ", stack, animate: true);
     }
 }

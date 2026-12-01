@@ -12,9 +12,14 @@ public class AdminPage : AdminBase
         Show("АДМИН", Message("ЗАГРУЗКА…"));
     }
 
-    protected override async void OnAppearing()
+    protected override void OnAppearing()
     {
         base.OnAppearing();
+        _ = Load();
+    }
+
+    async Task Load()
+    {
         if (Api.User?.CanEditContent != true)
         {
             Show("КОНТЕНТ", Message("Нет доступа к управлению контентом.", Pal.RedInk));
@@ -25,11 +30,16 @@ public class AdminPage : AdminBase
             Show("КОНТЕНТ", ContentLinks(), animate: true);
             return;
         }
-        var r = await Api.AdminStats();
+        var summary = await Api.AdminSummary();
+        var r = summary.Status == 404 || summary.Ok && summary.Status != 0 ? await Api.AdminStats() : summary with { Ok = false };
+        if (Api.User?.IsAdmin != true) { Show("АДМИН", Message("Нет доступа")); return; }
+        RetryOffline(r, Load);
         if (!r.Ok)
         {
             var fallback = List();
             fallback.Children.Add(Message(r.Error, Pal.RedInk));
+            if (summary.Ok) fallback.Children.Add(Message($"Пользователи {summary.Body.GetProperty("users")} · Администраторы {summary.Body.GetProperty("admins")} · Менеджеры {summary.Body.GetProperty("managers")}"));
+            fallback.Children.Add(Form.Link("Пользователи ▶", Pal.Ink, async () => await Push(new AdminUsersPage())));
             if (Api.User?.IsAdmin == true) fallback.Children.Add(DungeonCard());
             Show("АДМИН", fallback);
             return;
@@ -40,6 +50,7 @@ public class AdminPage : AdminBase
     View Build(JsonElement stats)
     {
         var stack = List();
+        stack.Children.Add(Message("Онлайн"));
         var o = stats.GetProperty("overview");
         var avg = o.GetProperty("avgRating");
 
@@ -186,13 +197,22 @@ public class AdminPage : AdminBase
             };
             box.Children.Add(btn);
         }
-        box.Children.Add(Ui.Text("Замок упадёт на карте при следующем показе главной. Тема острова откроется в магазине.", 11, Pal.Ink2));
+        box.Children.Add(Ui.Text("Замок упадёт на карте при следующем показе главной.", 11, Pal.Ink2));
         return Ui.Card(box, Pal.Paper, 12);
     }
 
     View ContentLinks()
     {
         var stack = List();
+        stack.Children.Add(Form.Link("Сообщение пользователю", Pal.TealInk, async () =>
+        {
+            string? login = await DisplayPromptAsync("Получатель", "Логин пользователя", "Далее", "Отмена");
+            if (string.IsNullOrWhiteSpace(login)) return;
+            string? text = await DisplayPromptAsync("Сообщение для @" + login, "Текст уведомления", "Отправить", "Отмена", maxLength: 2000);
+            if (string.IsNullOrWhiteSpace(text)) return;
+            var sent = await Api.Message(login, text);
+            await Dlg.Alert(this, "СООБЩЕНИЕ", sent.Ok ? "Сообщение отправлено" : sent.Error);
+        }));
         stack.Children.Add(Ui.Text("Добавляй и редактируй материалы, которые увидят пользователи приложения.", 14));
         foreach (var (name, title) in new[] { ("reference", "СПРАВОЧНИК"), ("lessons", "УРОКИ"),
             ("questionnaires", "ОПРОСНИКИ"), ("rating", "РЕЙТИНГ И УРОВНИ") })

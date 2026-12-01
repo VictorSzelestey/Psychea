@@ -41,12 +41,12 @@ public static class Crystals
         return true;
     }
 
-    // выбранная в магазине тема видна сразу: игрок возвращается с острова на карту
+    // Выбор сохраняется для карты. На острове остаётся его собственная палитра.
     public static void UseTheme(Theme theme)
     {
         AppState.P.Theme = theme.Id;
         AppState.Save();
-        Islands.Enter(null);
+        Islands.Enter(Islands.Active);
     }
 
     // «Космос» продавался за 100 кристаллов, с 1.7.0 его открывает Остров ночи. Купившим — возврат один раз

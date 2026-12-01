@@ -41,7 +41,11 @@ public static class Sync
         started = true;
         Connectivity.Current.ConnectivityChanged += (s, e) =>
         {
-            if (e.NetworkAccess == NetworkAccess.Internet) _ = Flush();
+            if (e.NetworkAccess == NetworkAccess.Internet)
+            {
+                _ = Flush();
+                _ = AdminStore.Warm();
+            }
         };
     }
 
@@ -94,7 +98,17 @@ public static class Sync
                 {
                     // флаг снимается до запроса: сохранение во время отправки поставит его снова
                     Dirty = false;
-                    var r = await Api.PushProgress(AppState.P);
+                    var progress = AppState.P;
+                    var r = await Api.PushProgress(progress);
+                    if (r.Ok && ReferenceEquals(progress, AppState.P) &&
+                        r.Body.TryGetProperty("adminRevision", out var revision) &&
+                        revision.GetString() != progress.AdminRevision)
+                    {
+                        progress.AdminRevision = revision.GetString();
+                        progress.Rating = r.Body.GetProperty("rating").GetDouble();
+                        progress.TotalXp = r.Body.GetProperty("totalXp").GetInt32();
+                        AppState.Save();
+                    }
                     if (!r.Ok && Transient(r))
                     {
                         Dirty = true;

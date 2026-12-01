@@ -19,7 +19,7 @@ public static class Music
     // какой трек сейчас загружен в плеер
     static string loaded = "";
 
-    static string Track => zone == Zone.JungleDungeon ? DungeonTrack : Islands.CurrentTheme.Music ?? DefaultTrack;
+    static string Track => zone == Zone.JungleDungeon ? DungeonTrack : Islands.Active == null ? "music_islands.mp3" : Islands.CurrentTheme.Music ?? DefaultTrack;
 
     public static async Task Init()
     {

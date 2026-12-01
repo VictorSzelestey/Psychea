@@ -3,7 +3,7 @@ using PsyPath.Services;
 
 namespace PsyPath.UI;
 
-// карта на главной: четыре острова 2×2 на розовой воде (map_sea.jpg — только вода) и манул в лодке посередине.
+// карта на главной: четыре острова сверху вниз на воде и лодка у открытого берега.
 // Закрытый остров накрыт своей серой копией и замком; при открытии замок падает, а серая копия тает.
 // Нажатие на открытый остров — Opened, на закрытый — всплывающая подпись поверх карты
 public class IslandMap : ContentView
@@ -69,7 +69,7 @@ public class IslandMap : ContentView
             if (showLocked)
             {
                 var lockBadge = LockBadge(island.Soon);
-                layer.Children.Add(Place(lockBadge, Center(box, 0.2)));
+                layer.Children.Add(Place(lockBadge, new Rect(box.X + box.Width / 2 - 0.07, box.Y + 0.06, 0.14, 0.074)));
                 locked[island.Number] = (gray, lockBadge, caption);
             }
         }
@@ -94,10 +94,10 @@ public class IslandMap : ContentView
         };
         // поля тени одинаковые со всех сторон: карта внутри остаётся квадратной
         Content = new Lifted(frame, 26, pad: new Thickness(6));
-        // карта квадратная: высота равна ширине
+        // Портретная карта сохраняет пропорции островов.
         SizeChanged += (s, e) =>
         {
-            if (Width > 0 && Math.Abs(HeightRequest - Width) > 0.5) HeightRequest = Width;
+            if (Width > 0 && Math.Abs(HeightRequest - Width * 1.9) > 0.5) HeightRequest = Width * 1.9;
         };
     }
 
@@ -118,10 +118,6 @@ public class IslandMap : ContentView
         AbsoluteLayout.SetLayoutBounds(v, new Rect(x, y, r.Width, r.Height));
         return v;
     }
-
-    // квадрат со стороной size (доля карты) в центре острова, чуть выше середины — там вершины, а не берег
-    static Rect Center(Rect box, double size) =>
-        new(box.X + box.Width / 2 - size / 2, box.Y + box.Height * 0.42 - size / 2, size, size);
 
     static Rect Inset(Rect box, double k) =>
         new(box.X + box.Width * k, box.Y + box.Height * k, box.Width * (1 - 2 * k), box.Height * (1 - 2 * k));
@@ -235,8 +231,7 @@ public class IslandMap : ContentView
                 // упавший замок убирается целиком: у прозрачного осталась бы тень
                 l.Lock.IsVisible = false;
                 l.Caption.Text = Caption(island, true);
-                var theme = Islands.ThemeOf(island);
-                Float($"Открыто: {island.Name}! Тема «{theme.Name}» — в магазине", island.Box);
+                Float($"Открыто: {island.Name}!", island.Box);
                 locked.Remove(island.Number);
             }
             AppState.P.IslandsShown.Add(island.Number);

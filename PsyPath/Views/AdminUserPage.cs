@@ -15,8 +15,9 @@ public class AdminUserPage : AdminBase
     {
         this.id = id;
         Show("ПОЛЬЗОВАТЕЛЬ", Message("ЗАГРУЗКА…"));
-        _ = Load();
     }
+
+    protected override void Refresh() => _ = Load();
 
     async Task Load()
     {
@@ -25,7 +26,10 @@ public class AdminUserPage : AdminBase
             Show("ПОЛЬЗОВАТЕЛЬ", Message("Управление пользователями доступно только администратору.", Pal.RedInk));
             return;
         }
+        var owner = Api.User;
         var r = await Api.AdminUser(id);
+        if (Api.User != owner) { Show("ПОЛЬЗОВАТЕЛЬ", Message("Нет доступа")); return; }
+        RetryOffline(r, Load);
         if (!r.Ok)
         {
             Show("ПОЛЬЗОВАТЕЛЬ", Message(r.Error, Pal.RedInk));
@@ -35,6 +39,7 @@ public class AdminUserPage : AdminBase
         var u = r.Body.GetProperty("user");
         var stack = List();
 
+        stack.Children.Add(Message(r.Error));
         var head = new VerticalStackLayout { Spacing = 2 };
         head.Children.Add(Ui.Text(u.GetProperty("displayName").GetString()!.ToUpperInvariant(), 18, Pal.Ink, true));
         string role = u.GetProperty("role").GetString() ?? "user";
@@ -43,7 +48,7 @@ public class AdminUserPage : AdminBase
         head.Children.Add(Ui.Text($"Регистрация: {Date(u.GetProperty("createdAt"))}, последний вход: {Date(u.GetProperty("lastLoginAt"))}", 11, Pal.Ink2));
         stack.Children.Add(Ui.Box(head, Pal.Paper, 12));
 
-        if (role is "user" or "manager")
+        if (r.Status != 0 && role is ("user" or "manager"))
         {
             bool manager = role != "manager";
             stack.Children.Add(RoleButton(
@@ -82,6 +87,31 @@ public class AdminUserPage : AdminBase
         Cell($"ТОЧНОСТЬ {u.GetProperty("accuracy").GetInt32()}%", 1, 1);
         stack.Children.Add(grid);
 
+        var pending = AdminStore.Pending(id);
+        if (pending != null) stack.Children.Add(Message($"{(pending.Conflict ? "Конфликт · требуется решение" : "Ожидает отправки")} · Рейтинг {pending.Rating} · XP {pending.TotalXp}"));
+        if (pending?.Conflict == true && r.Status != 0)
+            stack.Children.Add(Form.Link("Оставить данные сервера", Pal.Ink, async () =>
+            {
+                AdminStore.AcceptServer(owner.Id, pending.Operation);
+                await Load();
+            }));
+        if (u.TryGetProperty("revision", out var revision) && (pending == null || pending.Conflict && r.Status != 0))
+            stack.Children.Add(Form.Link(pending == null ? "Изменить показатели" : "Сверить и повторить правку", Pal.TealInk, async () =>
+            {
+                var rating = await DisplayPromptAsync("Рейтинг", "От 0 до 1000", "Далее", "Отмена", keyboard: Keyboard.Numeric,
+                    initialValue: u.GetProperty("rating").GetDouble().ToString(CultureInfo.CurrentCulture));
+                if (rating == null) return;
+                var xp = await DisplayPromptAsync("Опыт", "Всего XP", "Сохранить", "Отмена", keyboard: Keyboard.Numeric,
+                    initialValue: u.GetProperty("totalXp").ToString());
+                if (xp == null) return;
+                if (!double.TryParse(rating, out double value) || !double.IsFinite(value) || value is < 0 or > 1000 || !int.TryParse(xp, out int points) || points < 0)
+                { await Dlg.Alert(this, "ПОКАЗАТЕЛИ", "Проверь введённые значения"); return; }
+                if (!AdminStore.Queue(owner.Id, new(Guid.NewGuid(), id, revision.GetDateTime(), value, points)))
+                { await Dlg.Alert(this, "ПОКАЗАТЕЛИ", "Очередь уже занята"); return; }
+                await AdminStore.Flush();
+                await Load();
+            }));
+        if (r.Status == 0) { Show("ПОЛЬЗОВАТЕЛЬ", stack); return; }
         stack.Children.Add(Ui.Text("ОПРОСНИКИ", 12, Pal.RedInk, true));
         var quizzes = r.Body.GetProperty("questionnaires").EnumerateArray().ToList();
         if (quizzes.Count == 0) stack.Children.Add(Ui.Text("Опросники ещё не проходил.", 12, Pal.Ink2));

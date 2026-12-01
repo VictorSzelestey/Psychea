@@ -83,9 +83,13 @@ public static class MeEndpoints
 
         await using var cmd = db.CreateCommand("""
             update psypath.progress
-            set rating = $2, total_xp = $3, streak = $4, last_active = $5,
-                answered = $6, correct = $7, data = $8, updated_at = now()
-            where user_id = $1
+            set rating = case when data->>'AdminRevision' is distinct from $8->>'AdminRevision' then rating else $2 end,
+                total_xp = case when data->>'AdminRevision' is distinct from $8->>'AdminRevision' then total_xp else $3 end,
+                streak = $4, last_active = $5, answered = $6, correct = $7,
+                data = case when data->>'AdminRevision' is distinct from $8->>'AdminRevision'
+                    then $8 || jsonb_build_object('Rating',rating,'TotalXp',total_xp,'AdminRevision',data->>'AdminRevision')
+                    else $8 end, updated_at = clock_timestamp()
+            where user_id = $1 returning rating,total_xp,data->>'AdminRevision'
             """);
         cmd.Parameters.AddWithValue(me.UserId());
         cmd.Parameters.AddWithValue(Math.Clamp(Num(body, "Rating", 100), 0, 1000));
@@ -95,8 +99,9 @@ public static class MeEndpoints
         cmd.Parameters.AddWithValue((int)Num(body, "Answered"));
         cmd.Parameters.AddWithValue((int)Num(body, "Correct"));
         cmd.Parameters.Add(new NpgsqlParameter { Value = body.GetRawText(), NpgsqlDbType = NpgsqlDbType.Jsonb });
-        await cmd.ExecuteNonQueryAsync();
-        return Results.Ok(new { saved = true });
+        await using var reader = await cmd.ExecuteReaderAsync();
+        if (!await reader.ReadAsync()) return Results.NotFound();
+        return Results.Ok(new { saved = true, rating = reader.GetDouble(0), totalXp = reader.GetInt32(1), adminRevision = reader.IsDBNull(2) ? null : reader.GetString(2) });
     }
 
     static async Task<IResult> PostLesson(LessonResultRequest req, ClaimsPrincipal me, NpgsqlDataSource db)

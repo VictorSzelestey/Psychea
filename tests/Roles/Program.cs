@@ -56,7 +56,8 @@ async Task<HttpStatusCode> Request(HttpMethod method, string path, string? id, s
     return response.StatusCode;
 }
 foreach (var (method, path) in new[] { (HttpMethod.Get, "/api/admin/users"), (HttpMethod.Get, "/api/admin/users/3"),
-    (HttpMethod.Get, "/api/admin/stats"), (HttpMethod.Put, "/api/admin/users/3/role") })
+    (HttpMethod.Get, "/api/admin/stats"), (HttpMethod.Get, "/api/admin/summary"),
+    (HttpMethod.Put, "/api/admin/users/3/metrics"), (HttpMethod.Put, "/api/admin/users/3/role") })
 {
     string? body = method == HttpMethod.Put ? """{"role":"manager"}""" : null;
     Check(await Request(method, path, "2", body, probe: true, claim: "admin") == HttpStatusCode.Forbidden,
@@ -65,7 +66,8 @@ foreach (var (method, path) in new[] { (HttpMethod.Get, "/api/admin/users"), (Ht
         "current administrator allowed " + method + " " + path);
 }
 foreach (var (method, path) in new[] { (HttpMethod.Put, "/api/admin/content/reference"),
-    (HttpMethod.Get, "/api/admin/content/reference/history"), (HttpMethod.Post, "/api/admin/content/reference/rollback/1") })
+    (HttpMethod.Get, "/api/admin/content/reference/history"), (HttpMethod.Post, "/api/admin/content/reference/rollback/1"),
+    (HttpMethod.Post, "/api/staff/messages") })
 {
     string? body = method == HttpMethod.Put ? """{"version":1,"data":{"entries":[]}}""" : null;
     Check(await Request(method, path, "2", body, probe: true) == HttpStatusCode.NoContent, "manager allowed " + method + " " + path);

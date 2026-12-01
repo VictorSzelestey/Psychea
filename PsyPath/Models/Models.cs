@@ -216,6 +216,7 @@ public class RefEntry
 
 public class ProgressData
 {
+    public string? AdminRevision { get; set; }
     public bool Onboarded { get; set; }
     public int DailyGoalMin { get; set; } = 10;
     public string Role { get; set; } = "";   // ← вот эта строка новая

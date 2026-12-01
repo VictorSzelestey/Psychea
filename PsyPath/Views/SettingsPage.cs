@@ -95,7 +95,15 @@ public class SettingsPage : AdminBase
                 Settings.ReduceMotion = Anim.Still;
             }),
             Form.Hint("Без анимаций экраны сменяются сразу, ничего не прыгает и не качается."));
-        s.Children.Add(Fold("ui", "ИНТЕРФЕЙС", fontSize, motion));
+        var appearance = new VerticalStackLayout { Spacing = 8 };
+        appearance.Children.Add(Ui.Text("Тема главной · " + Themes.Find(AppState.P.Theme).Name, 13));
+        if (AppState.P.Theme != "rose")
+            appearance.Children.Add(Form.Link("Вернуть розовую тему", Pal.TealInk, async () =>
+            {
+                Crystals.UseTheme(Themes.Find("rose"));
+                await SwitchRoot(new AppShell());
+            }));
+        s.Children.Add(Fold("ui", "ИНТЕРФЕЙС", appearance, fontSize, motion));
 
         s.Children.Add(Fold("reminder", "НАПОМИНАНИЕ О СЕРИИ",
             Form.Choice("УВЕДОМЛЕНИЕ", OnOff, Settings.Reminders ? "1" : "0", async v =>

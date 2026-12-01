@@ -9,19 +9,27 @@ namespace PsyPath.Services;
 public record Island(int Number, string Name, string Image, int[] Sections, string Theme, Rect Box, string Decor, bool Soon = false);
 
 // четыре острова вместо общего списка разделов: открыт первый, следующий — когда пройдены все уроки предыдущего.
-// Открытый остров не закрывается, даже если рейтинг упал, и открывает свою тему в магазине
+// Открытый остров не закрывается, даже если рейтинг упал, и сохраняет оформление внутри острова
 public static class Islands
 {
     public static readonly Island[] All =
     {
-        new(1, "Остров психологии", "reason", new[] { 1, 2, 13, 14 }, "lilac", new Rect(0.022, 0.014, 0.44, 0.445), "crystal"),
-        new(2, "Джунгли физиологии", "jungle", new[] { 17, 18, 19 }, "jungle", new Rect(0.538, 0.006, 0.44, 0.444), "vine"),
-        new(3, "Остров ночи", "night", new[] { 15, 16 }, "cosmo", new Rect(0.018, 0.508, 0.452, 0.455), "star"),
-        new(4, "Астрал", "astral", Array.Empty<int>(), "astral", new Rect(0.56, 0.536, 0.412, 0.412), "gold", Soon: true)
+        new(1, "Остров психологии", "reason", new[] { 1, 2, 13, 14 }, "lilac", new Rect(0.16, 0.754, 0.44, 0.233), "crystal"),
+        new(2, "Джунгли физиологии", "jungle", new[] { 17, 18, 19 }, "jungle", new Rect(0.4, 0.506, 0.44, 0.233), "vine"),
+        new(3, "Остров ночи", "night", new[] { 15, 16 }, "cosmo", new Rect(0.16, 0.258, 0.44, 0.233), "star"),
+        new(4, "Астрал", "astral", Array.Empty<int>(), "astral", new Rect(0.4, 0.01, 0.44, 0.233), "gold", Soon: true)
     };
 
-    // манул в лодке посередине карты
-    public static readonly Rect Boat = new(0.398, 0.352, 0.205, 0.241);
+    // Лодка у берега последнего открытого острова.
+    public static Rect Boat
+    {
+        get
+        {
+            var shore = All.Last(IsOpen).Box;
+            return new Rect(shore.X < 0.3 ? shore.X + shore.Width : shore.X - 0.19,
+                shore.Y + 0.10, 0.19, 0.12);
+        }
+    }
 
     // остров, на котором сейчас игрок; null — карта. Не сохраняется: приложение открывается на карте
     public static Island? Active { get; private set; }
@@ -80,7 +88,7 @@ public static class Islands
     public static Theme ThemeOf(Island island) => Themes.Find(island.Theme);
 
     // тема на экране: на острове — его, на карте — выбранная в магазине
-    public static Theme CurrentTheme => Active != null ? ThemeOf(Active) : Themes.Find(AppState.P.Theme);
+    public static Theme CurrentTheme => Active != null ? ThemeOf(Active) : Themes.All.FirstOrDefault(t => t.Id == AppState.P.Theme && t.Island == 0) ?? Themes.Find("rose");
 
     // тема острова доступна в магазине, когда остров открыт; остальные темы — по цене
     public static bool ThemeOpen(Theme t) => t.Island == 0 || (Find(t.Island) is { } island && IsOpen(island));

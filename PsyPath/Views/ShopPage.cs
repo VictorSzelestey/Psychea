@@ -33,7 +33,7 @@ public class ShopPage : AdminBase
         s.Children.Add(FreezeCard());
 
         s.Children.Add(Form.Section("ТЕМЫ"));
-        foreach (var theme in Themes.All)
+        foreach (var theme in Themes.All.Where(t => t.Island == 0 && t.Id != "rose"))
             s.Children.Add(ThemeCard(theme));
 
         s.Children.Add(Form.Section("АВАТАРКИ"));
@@ -333,7 +333,7 @@ public class ShopPage : AdminBase
             Crystals.UseTheme(theme);
             Sound.Play("ok");
             // новые цвета нужны всем экранам — пересобираем вкладки, как после смены размера текста
-            await SwitchRoot(new AppShell(AppShell.ProfileTab));
+            await SwitchRoot(new AppShell());
         });
         return card;
     }

@@ -696,10 +696,19 @@ public abstract class BasePage : ContentPage
     bool? landscape;
     bool navigating;
 
+    protected virtual bool UsesMapTheme => false;
+
+    void ApplyPageTheme()
+    {
+        var theme = UsesMapTheme || Islands.Active != null ? Islands.CurrentTheme : Themes.Find("rose");
+        Pal.Apply(theme);
+        BackgroundColor = Pal.Bg;
+    }
+
     protected BasePage(bool hideTabs)
     {
         isTab = !hideTabs;
-        BackgroundColor = Pal.Bg;
+        ApplyPageTheme();
         Shell.SetNavBarIsVisible(this, false);
         NavigationPage.SetHasNavigationBar(this, false);
         if (hideTabs) Shell.SetTabBarIsVisible(this, false);
@@ -735,6 +744,14 @@ public abstract class BasePage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        ApplyPageTheme();
+        if (Shell.Current is { } shell)
+        {
+            Shell.SetTabBarBackgroundColor(shell, Pal.Paper);
+            Shell.SetTabBarForegroundColor(shell, Pal.Violet);
+            Shell.SetTabBarTitleColor(shell, Pal.Violet);
+            Shell.SetTabBarUnselectedColor(shell, Pal.Ink2);
+        }
         CrashLog.Write("Page", GetType().Name);
         Music.Enter(MusicZone);
         navigating = false;
@@ -892,6 +909,13 @@ public abstract class DataPage : BasePage
         if (y > 0) RestoreScroll(scroll, y);
         // при первом показе карточки появляются по очереди; при обновлении данных — без этого
         if (first && scroll.Content is Layout list) Anim.Stagger(list);
+    }
+
+    protected void InvalidatePage(bool keepScroll)
+    {
+        builtFor = "";
+        if (!keepScroll) scroll = null;
+        Refresh();
     }
 
     static void RestoreScroll(ScrollView s, double y)

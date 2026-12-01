@@ -9,6 +9,11 @@ public static class AdminEndpoints
     public static void MapAdmin(this WebApplication app)
     {
         var g = app.MapGroup("/api/admin").RequireAuthorization("admin");
+        app.MapPost("/api/staff/messages", AdminActions.Message).RequireAuthorization("content");
+        app.MapGet("/api/me/inbox", AdminActions.Inbox).RequireAuthorization();
+        app.MapDelete("/api/me/inbox/{id:long}", AdminActions.Acknowledge).RequireAuthorization();
+        g.MapPut("/users/{id:long}/metrics", AdminActions.Edit);
+        g.MapGet("/summary", Summary);
         g.MapGet("/stats", Stats);
         g.MapGet("/users", Users);
         g.MapGet("/users/{id:long}", UserDetails);
@@ -28,6 +33,17 @@ public static class AdminEndpoints
             RoleChange.NotFound => Errors.NotFound("Пользователь не найден"),
             _ => Errors.Conflict("Роль администратора менять нельзя")
         };
+    }
+
+    static async Task<IResult> Summary(NpgsqlDataSource db)
+    {
+        await using var cmd = db.CreateCommand("""
+            select count(*), count(*) filter(where role='admin'), count(*) filter(where role='manager')
+            from psypath.users
+            """);
+        await using var r = await cmd.ExecuteReaderAsync();
+        await r.ReadAsync();
+        return Results.Ok(new { users = r.GetInt64(0), admins = r.GetInt64(1), managers = r.GetInt64(2) });
     }
 
     static async Task<IResult> Stats(NpgsqlDataSource db)
@@ -65,16 +81,19 @@ public static class AdminEndpoints
         return Results.Ok(new { overview, lessons, questionnaires });
     }
 
-    static async Task<IResult> Users(NpgsqlDataSource db)
+    static async Task<IResult> Users(NpgsqlDataSource db, int? page)
     {
         await using var cmd = db.CreateCommand("""
             select u.id, u.login, u.display_name, u.role, u.created_at, u.last_login_at,
                    p.rating, p.total_xp, p.streak, p.last_active, p.answered, p.correct,
-                   (select count(*) from psypath.lesson_results l where l.user_id = u.id)
+                   (select count(*) from psypath.lesson_results l where l.user_id = u.id), p.updated_at
             from psypath.users u join psypath.progress p on p.user_id = u.id
-            order by u.created_at desc
-            limit 500
+            order by u.id desc
+            limit $1 offset $2
             """);
+        if (page < 0) return Errors.Bad("Недопустимый номер страницы");
+        cmd.Parameters.AddWithValue(page == null ? 500 : 25);
+        cmd.Parameters.AddWithValue((long)(page ?? 0) * 25);
         await using var r = await cmd.ExecuteReaderAsync();
         var list = new List<object>();
         while (await r.ReadAsync())
@@ -88,7 +107,8 @@ public static class AdminEndpoints
                 role = r.GetString(3),
                 createdAt = r.GetDateTime(4),
                 lastLoginAt = r.IsDBNull(5) ? (DateTime?)null : r.GetDateTime(5),
-                rating = Math.Round(r.GetDouble(6)),
+                rating = r.GetDouble(6),
+                revision = r.GetDateTime(13),
                 totalXp = r.GetInt32(7),
                 streak = r.GetInt32(8),
                 lastActive = r.IsDBNull(9) ? null : r.GetFieldValue<DateOnly>(9).ToString("yyyy-MM-dd"),
@@ -105,7 +125,7 @@ public static class AdminEndpoints
         object user;
         await using (var cmd = db.CreateCommand("""
             select u.login, u.display_name, u.role, u.created_at, u.last_login_at,
-                   p.rating, p.total_xp, p.streak, p.last_active, p.answered, p.correct
+                   p.rating, p.total_xp, p.streak, p.last_active, p.answered, p.correct, p.updated_at
             from psypath.users u join psypath.progress p on p.user_id = u.id
             where u.id = $1
             """))
@@ -122,7 +142,8 @@ public static class AdminEndpoints
                 role = r.GetString(2),
                 createdAt = r.GetDateTime(3),
                 lastLoginAt = r.IsDBNull(4) ? (DateTime?)null : r.GetDateTime(4),
-                rating = Math.Round(r.GetDouble(5)),
+                revision = r.GetDateTime(11),
+                rating = r.GetDouble(5),
                 totalXp = r.GetInt32(6),
                 streak = r.GetInt32(7),
                 lastActive = r.IsDBNull(8) ? null : r.GetFieldValue<DateOnly>(8).ToString("yyyy-MM-dd"),

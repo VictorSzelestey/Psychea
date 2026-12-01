@@ -72,6 +72,11 @@ public static class AppState
         // сначала острова: тема «Космос» остаётся включённой, если Остров ночи уже заработан
         changed |= Islands.Update();
         changed |= Crystals.RefundRemoved();
+        if (!Themes.All.Any(t => t.Id == P.Theme && t.Island == 0))
+        {
+            P.Theme = "rose";
+            changed = true;
+        }
         if (changed)
         {
             Preferences.Default.Set("progress", JsonSerializer.Serialize(P));

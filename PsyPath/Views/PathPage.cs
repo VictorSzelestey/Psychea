@@ -34,7 +34,17 @@ public class PathPage : DataPage
     Clouds? clouds;
     IslandMap? map;
     bool traveling;
+    bool lessonsVisible;
+    int? expandedSection;
 
+    void ShowLessons(bool visible)
+    {
+        lessonsVisible = visible;
+        expandedSection = null;
+        InvalidatePage(false);
+    }
+
+    protected override bool UsesMapTheme => true;
     protected override bool AnimateEnter => !cloudsClosed;
 
     protected override void Refresh()
@@ -58,7 +68,8 @@ public class PathPage : DataPage
     protected override bool OnBackButtonPressed()
     {
         if (Islands.Active == null || NoteOpen) return base.OnBackButtonPressed();
-        _ = Travel(null);
+        if (lessonsVisible) ShowLessons(false);
+        else _ = Travel(null);
         return true;
     }
 
@@ -79,13 +90,31 @@ public class PathPage : DataPage
     }
 
     // сообщения, которые главная показывает один раз (ProgressData.Notices)
+    static bool readingInbox;
     async Task ShowNotices()
     {
+        var account = Api.User;
+        if (account != null && !readingInbox && Window != null)
+        {
+            readingInbox = true;
+            try
+            {
+                var inbox = await Api.Inbox();
+                if (inbox.Ok && Api.User == account)
+                    foreach (var msg in inbox.Body.EnumerateArray())
+                    {
+                        if (Window == null || Api.User != account) break;
+                        await Dlg.Alert(this, "СООБЩЕНИЕ", msg.GetProperty("text").GetString() ?? "");
+                        if (Api.User != account || !(await Api.Acknowledge(msg.GetProperty("id").GetInt64())).Ok) break;
+                    }
+            }
+            finally { readingInbox = false; }
+        }
         var p = AppState.P;
         if (!p.Notices.Contains("refund_cosmo")) return;
         int n = Crystals.CosmoRefund;
         await Note("love", "КРИСТАЛЛЫ ВЕРНУЛИСЬ",
-            "Тема «Космос» больше не продаётся: теперь она открывается вместе с Островом ночи. " +
+            "Тема «Космос» теперь используется на Острове ночи. " +
             $"Мы вернули {n} {Crystals.Word(n)}, потраченных на неё.");
         p.Notices.Remove("refund_cosmo");
         AppState.Save();
@@ -128,35 +157,25 @@ public class PathPage : DataPage
         {
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }
         };
-        root.Children.Add(Hud(level, lv.Name));
+        root.Children.Add(Hud(level, lv));
 
         var path = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(18, 12, 18, 32) };
 
-        // состояния уроков открытых островов по порядку островов; первый непройденный — текущий
+        // Первый непройденный урок острова открывает следующий шаг.
         var states = new Dictionary<string, LessonState>();
         Lesson? current = null;
-        foreach (var sec in Islands.All.Where(Islands.IsOpen).SelectMany(Islands.SectionsOf))
+        var active = Islands.Active;
+        bool precedingPassed = true;
+        foreach (var sec in active == null ? new List<Section>() : Islands.SectionsOf(active))
         {
-            bool secUnlocked = level >= AppState.UnlockLevel(sec.Id);
-            for (int i = 0; i < sec.Lessons.Count; i++)
+            foreach (var lesson in sec.Lessons)
             {
-                var l = sec.Lessons[i];
-                bool prevPassed = i == 0 || AppState.IsPassed(sec.Lessons[i - 1]);
-                LessonState st;
-                if (!secUnlocked) st = LessonState.Locked;
-                else if (AppState.IsDone(l)) st = LessonState.Done;
-                else if (AppState.IsMastered(l)) st = LessonState.Mastered;
-                else if (prevPassed)
-                {
-                    if (current == null)
-                    {
-                        st = LessonState.Current;
-                        current = l;
-                    }
-                    else st = LessonState.Open;
-                }
-                else st = LessonState.Locked;
-                states[l.Id] = st;
+                var state = AppState.IsDone(lesson) ? LessonState.Done :
+                    AppState.IsMastered(lesson) ? LessonState.Mastered :
+                    precedingPassed ? LessonState.Current : LessonState.Locked;
+                states[lesson.Id] = state;
+                if (state == LessonState.Current) current = lesson;
+                precedingPassed &= AppState.IsPassed(lesson);
             }
         }
 
@@ -166,6 +185,10 @@ public class PathPage : DataPage
             map = new IslandMap();
             map.Opened += i => _ = Travel(i);
             path.Children.Add(map);
+        }
+        else if (!lessonsVisible)
+        {
+            path.Children.Add(IslandHeader(island));
             path.Children.Add(HeroCard(current));
             path.Children.Add(DailyCard());
             var review = ReviewCard();
@@ -173,10 +196,12 @@ public class PathPage : DataPage
         }
         else
         {
-            path.Children.Add(IslandHeader(island));
+            var back = new Btn("◀  " + island.Name.ToUpperInvariant(), Pal.Paper2);
+            back.Clicked += (_, _) => ShowLessons(false);
+            path.Children.Add(back);
             var fresh = Islands.NotShown();
             if (fresh.Count > 0) path.Children.Add(NewIslandCard(fresh));
-            path.Children.Add(Road(island, states, level));
+            path.Children.Add(Road(island, states));
         }
 
         scroll = new ScrollView { Content = path };
@@ -216,6 +241,9 @@ public class PathPage : DataPage
         g.Children.Add(text);
 
         var box = new VerticalStackLayout { Spacing = 10 };
+        text.Children.Add(Ui.Text("Открыть уроки ▶", 14, Pal.TealInk, true));
+        SemanticProperties.SetDescription(g, island.Name + ", открыть уроки");
+        Ui.OnTap(g, () => ShowLessons(true));
         box.Children.Add(g);
         var back = new Btn("◀  К КАРТЕ ОСТРОВОВ", Pal.Paper2, null, 14);
         back.Clicked += async (s, e) => await Travel(null);
@@ -230,7 +258,7 @@ public class PathPage : DataPage
         var box = new VerticalStackLayout { Spacing = 8 };
         box.Children.Add(Ui.Text("ОТКРЫТ НОВЫЙ ОСТРОВ!", 12, Pal.RedInk, true));
         foreach (var i in fresh)
-            box.Children.Add(Ui.Text($"{i.Name} и тема «{Islands.ThemeOf(i).Name}» для всего приложения", 14, Pal.Ink, true));
+            box.Children.Add(Ui.Text($"{i.Name} · новые уроки", 14, Pal.Ink, true));
         var go = new Btn("К КАРТЕ ▶", Pal.Violet, Pal.OnAccent, 14);
         go.Clicked += async (s, e) => await Travel(null);
         box.Children.Add(go);
@@ -239,40 +267,55 @@ public class PathPage : DataPage
 
     // дорога острова снизу вверх: знак раздела, за ним кружки его уроков.
     // Нажатие на кружок открывает подсказку с названием урока и кнопкой; у текущего урока она открыта сразу
-    View Road(Island island, Dictionary<string, LessonState> states, int level)
+    View Road(Island island, Dictionary<string, LessonState> states)
     {
         var sections = Islands.SectionsOf(island);
-        bool compact = sections.Sum(s => s.Lessons.Count + 1) > 18;
-        var road = new IslandRoad(island.Image, compact);
-        var overview = new VerticalStackLayout { Spacing = 4 };
-        (View Stop, Func<View> Card)? open = null;
+        var panels = new VerticalStackLayout { Spacing = 0 };
+        var road = new IslandRoad(island.Image);
+        panels.Children.Add(road);
+        int panelStops = 0;
+        IslandRoad NextStop()
+        {
+            if (panelStops == 6)
+            {
+                road = new IslandRoad(island.Image);
+                panels.Children.Insert(0, road);
+                panelStops = 0;
+            }
+            panelStops++;
+            return road;
+        }
+
         int place = 0;
         foreach (var sec in sections)
         {
-            if (compact) overview.Children.Add(SectionSign(sec, level, compact: true));
-            else road.Add(SectionSign(sec, level), SignWidth);
+            bool locked = !sec.Lessons.Any(l => states[l.Id] != LessonState.Locked);
+            var sign = SectionSign(sec, locked);
+            NextStop().Add(sign, SignWidth);
+            if (locked || expandedSection != sec.Id) continue;
             for (int i = 0; i < sec.Lessons.Count; i++)
             {
                 var lesson = sec.Lessons[i];
                 var state = states[lesson.Id];
                 int index = i;
-                var stop = LessonStop(state, index, island.Decor, place + i + 1, compact ? 44 : LessonSize);
+                var stop = LessonStop(state, index, island.Decor, place + i + 1);
                 View Card() => LessonCard(sec, lesson, index, state);
+                var segment = NextStop();
                 Ui.OnTap(stop, () =>
                 {
                     Sound.Play("tap");
-                    if (road.IsOpen(stop)) road.Hide();
-                    else road.Show(stop, Card());
+                    if (segment.IsOpen(stop)) segment.Hide();
+                    else segment.Show(stop, Card());
                 });
                 SemanticProperties.SetDescription(stop, $"Урок {index + 1}: {lesson.Title}" + (state == LessonState.Locked ? ", закрыт" : ""));
                 AutomationProperties.SetIsInAccessibleTree(stop, true);
-                road.Add(stop, compact ? 44 : StopBox);
-                if (state == LessonState.Current) open = (stop, Card);
+                segment.Add(stop, StopBox);
+                if (state == LessonState.Current) currentStop = stop;
             }
             place += 2;
         }
-        currentStop = open?.Stop;
-        if (open is { } o) road.Show(o.Stop, o.Card());
+
+
         if (island.Image == "jungle")
         {
             var temple = new Button
@@ -289,22 +332,19 @@ public class PathPage : DataPage
             temple.Clicked += async (s, e) => await Push(new DungeonPage(DungeonDefinition.Jungle));
             road.SetDestination(temple);
         }
-        if (!compact) return road;
-        overview.Children.Add(road);
-        return overview;
+        return panels;
     }
 
     // знак раздела на дороге: номер и название, у закрытого — уровень, на котором откроется
-    View SectionSign(Section sec, int level, bool compact = false)
+    View SectionSign(Section sec, bool locked)
     {
         int number = AppState.SectionNumber(sec.Id);
-        int unlock = AppState.UnlockLevel(sec.Id);
-        bool locked = level < unlock;
         int passed = sec.Lessons.Count(AppState.IsPassed);
-        string head = locked ? $"РАЗДЕЛ {number} · С {unlock} УРОВНЯ" :
+        string head = locked ? $"РАЗДЕЛ {number} · ЗАКРЫТ" :
             passed == sec.Lessons.Count && passed > 0 ? $"РАЗДЕЛ {number} · ПРОЙДЕН" : $"РАЗДЕЛ {number} · {passed}/{sec.Lessons.Count}";
 
         var box = new VerticalStackLayout { Spacing = 1 };
+        if (!locked) head += expandedSection == sec.Id ? "  ▾" : "  ▸";
         box.Children.Add(Ui.Text(head, 11, Pal.Ink2, true, TextAlignment.Center));
         var title = Ui.Text(sec.Title, 13, locked ? Pal.Ink2 : Pal.Ink, true, TextAlignment.Center);
         title.MaxLines = 2;
@@ -315,12 +355,18 @@ public class PathPage : DataPage
         sign.Padding = new Thickness(12, 6);
         sign.Stroke = new SolidColorBrush(locked ? Pal.Gray : Pal.Violet);
         sign.StrokeThickness = 2;
-        var host = new Grid { WidthRequest = compact ? -1 : SignWidth, HeightRequest = compact ? 70 : SignWidth };
+        var host = new Grid { WidthRequest = SignWidth, HeightRequest = SignWidth };
         host.Children.Add(new Lifted(sign, 16) { VerticalOptions = LayoutOptions.Center, InputTransparent = true, CascadeInputTransparent = false });
         SemanticProperties.SetDescription(host, $"Раздел {number}: {sec.Title}");
-        if (locked) Ui.OnTap(sign, async () => await Dlg.Alert(this, "ЗАКРЫТО", $"Раздел откроется на {unlock} уровне."));
-        else sign.InputTransparent = true;
-        // квадрат выше знака не должен перехватывать нажатия на дорогу и соседние кружки
+        Ui.OnTap(sign, async () =>
+        {
+            if (locked) await Dlg.Alert(this, "ЗАКРЫТО", "Сначала пройди предыдущие разделы.");
+            else
+            {
+                expandedSection = expandedSection == sec.Id ? null : sec.Id;
+                InvalidatePage(true);
+            }
+        });
         host.InputTransparent = true;
         host.CascadeInputTransparent = false;
         return host;
@@ -403,7 +449,7 @@ public class PathPage : DataPage
         return new Lifted(card, 20);
     }
 
-    View Hud(int level, string levelName)
+    View Hud(int level, LevelInfo lv)
     {
         int goal = AppState.DailyGoalXp;
         int today = AppState.TodayXp;
@@ -481,12 +527,12 @@ public class PathPage : DataPage
 
         var goalRow = new VerticalStackLayout { Spacing = 3, Padding = new Thickness(18, 6, 18, 6) };
         var captions = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        captions.Children.Add(Ui.Text($"Уровень {level} · {levelName}", 12, Pal.Ink2, true));
+        captions.Children.Add(Ui.Text($"Уровень {level} · {lv.Name}", 12, Pal.Ink2, true));
         var goalText = Ui.Text($"Цель дня {Math.Min(today, goal)}/{goal} XP", 12, Pal.Ink2, true);
         Grid.SetColumn(goalText, 1);
         captions.Children.Add(goalText);
         goalRow.Children.Add(captions);
-        goalRow.Children.Add(new Bar(Pal.Orange) { Value = goal == 0 ? 0 : (double)today / goal });
+        goalRow.Children.Add(new Bar(Pal.Violet) { Value = Math.Clamp((AppState.P.Rating - lv.RatingFrom) / Math.Max(1.0, lv.RatingTo - lv.RatingFrom + 1), 0, 1) });
         box.Children.Add(goalRow);
         return box;
     }
@@ -564,7 +610,7 @@ public class PathPage : DataPage
         if (island != null)
         {
             var go = new Btn("▶  Плыть к уроку", Pal.Violet, Pal.OnAccent, 15);
-            go.Clicked += async (s, e) => await Travel(island);
+            go.Clicked += (s, e) => ShowLessons(true);
             text.Children.Add(go);
             text.Children.Add(Ui.Text(island.Name, 12, Pal.Ink2, true));
         }
