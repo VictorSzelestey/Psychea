@@ -12,6 +12,7 @@
   <ItemGroup>
     <!-- те же модели контента и прогресса, что в приложении: файл общий, не копия -->
     <Compile Include="..\..\PsyPath\Models\Models.cs" Link="Shared\Models.cs" />
+    <Compile Include="..\..\PsyPath\Services\CardScheduler.cs" Link="Shared\CardScheduler.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -115,7 +115,7 @@ public class IslandRoad : ContentView
         // точки идут сверху вниз, а дорога — снизу вверх
         if (spots.Length != stops.Count || Math.Abs(spotsWidth - w) > 0.5)
         {
-            spots = compact ? Pack(stops.Count, w) : Spread(stops.Count).Reverse().ToArray();
+            spots = compact ? Pack(stops.Count, w) : Enumerable.Reverse(Spread(stops.Count)).ToArray();
             spotsWidth = w;
         }
         for (int i = 0; i < stops.Count; i++)
@@ -165,7 +165,7 @@ public class IslandRoad : ContentView
     Point[] Pack(int n, double width)
     {
         if (n == 0) return Array.Empty<Point>();
-        var candidates = Spread(4000, 0, 1).Reverse().ToArray();
+        var candidates = Enumerable.Reverse(Spread(4000, 0, 1)).ToArray();
         bool TryPack(double distance, out Point[] result)
         {
             var chosen = new List<Point>();
@@ -178,7 +178,7 @@ public class IslandRoad : ContentView
             result = chosen.ToArray();
             return false;
         }
-        if (!TryPack(44, out var best)) return Spread(n).Reverse().ToArray();
+        if (!TryPack(44, out var best)) return Enumerable.Reverse(Spread(n)).ToArray();
         double low = 44, high = width * Ratio;
         for (int i = 0; i < 14; i++)
         {

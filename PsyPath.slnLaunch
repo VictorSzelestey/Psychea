@@ -1,0 +1,11 @@
+[
+  {
+    "Name": "PsyPath Android",
+    "Projects": [
+      {
+        "Path": "PsyPath\\PsyPath.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
