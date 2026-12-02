@@ -270,7 +270,7 @@ public class ProfilePage : DataPage
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
 
-        SetBody(root);
+        SetBody(root, stack);
         return scroll;
     }
 }

@@ -33,7 +33,7 @@ public class ShopPage : AdminBase
         s.Children.Add(FreezeCard());
 
         s.Children.Add(Form.Section("ТЕМЫ"));
-        foreach (var theme in Themes.All.Where(t => t.Island == 0 && t.Id != "rose"))
+        foreach (var theme in Themes.All.Where(t => t.Island == 0))
             s.Children.Add(ThemeCard(theme));
 
         s.Children.Add(Form.Section("АВАТАРКИ"));
@@ -269,11 +269,12 @@ public class ShopPage : AdminBase
         // тема острова: открыта вместе с ним, до этого — замок вместо цены
         bool closed = !Islands.ThemeOpen(theme);
         bool owned = !closed && Crystals.Owns(theme.Id, theme.Price);
-        bool current = Themes.Find(AppState.P.Theme).Id == theme.Id;
+        bool current = Islands.MapTheme.Id == theme.Id;
 
-        // образец темы: фон, карточка, главная кнопка и акцент
+        // образец цветов, которые тема применит на карте
+        var palette = new MapPalette(theme);
         var swatch = new HorizontalStackLayout { Spacing = -6, VerticalOptions = LayoutOptions.Center };
-        foreach (var c in new[] { theme.Bg, theme.Paper, theme.Primary, theme.Accent })
+        foreach (var c in new[] { theme.Bg, palette.Surface, palette.Primary, palette.ProgressEnd })
             swatch.Children.Add(new Border
             {
                 BackgroundColor = c,

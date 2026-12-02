@@ -50,7 +50,7 @@ public class QuestionnairesPage : DataPage
         var scroll = new ScrollView { Content = stack };
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
-        SetBody(root);
+        SetBody(root, stack);
         return scroll;
     }
 

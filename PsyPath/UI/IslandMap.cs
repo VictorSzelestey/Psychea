@@ -8,21 +8,29 @@ namespace PsyPath.UI;
 // Нажатие на открытый остров — Opened, на закрытый — всплывающая подпись поверх карты
 public class IslandMap : ContentView
 {
+    const double MapScale = 1.20;
+    const double CaptionHeight = 34 * MapScale;
+    const double CaptionWidth = .74 * MapScale;
     readonly AbsoluteLayout layer = new();
-    readonly Dictionary<int, (Image Gray, View Lock, Label Caption)> locked = new();
-    readonly Dictionary<int, (Border Pill, Label Caption)> pills = new();
-    static readonly Color PillInk = Color.FromArgb("#4A2E4F");
-    static readonly Color PillFill = Color.FromArgb("#FFFBFD").WithAlpha(0.92f);
-    static readonly Color PillPicked = Color.FromArgb("#6E4BA6");
+    readonly Dictionary<int, (Image Gray, View Lock, Label Caption, MenuButton Button)> locked = new();
     bool picking;
-    readonly Image boat;
     bool revealing;
 
     public event Action<Island>? Opened;
 
     public IslandMap()
     {
-        layer.Children.Add(Place(new Image { Source = "map_sea.jpg", Aspect = Aspect.AspectFill, InputTransparent = true }, new Rect(0, 0, 1, 1)));
+        var palette = new MapPalette(Islands.MapTheme);
+        var boat = new Image { Source = "map_manul.png", Aspect = Aspect.AspectFit };
+        var boatSlot = Islands.Boat;
+        var lastOpen = Islands.All.Last(Islands.IsOpen);
+        SemanticProperties.SetDescription(boat, "Манул в лодке");
+        Ui.OnTap(boat, () =>
+        {
+            Sound.Play("tap");
+            _ = boat.Bounce();
+            Float("Выбери остров — поплыли!", boatSlot);
+        });
 
         foreach (var island in Islands.All)
         {
@@ -30,75 +38,79 @@ public class IslandMap : ContentView
             // остров, который открылся, пока карта не показывалась, рисуется закрытым: замок упадёт в Reveal
             bool showLocked = !open || !AppState.P.IslandsShown.Contains(island.Number) && island.Number > 1;
 
-            // цветной остров лежит под серой копией: море — чистая вода, острова на нём не нарисованы
-            layer.Children.Add(Place(new Image { Source = $"island_{island.Image}.png", Aspect = Aspect.Fill, InputTransparent = true }, island.Box));
-            var gray = new Image { Source = $"island_{island.Image}_gray.png", Aspect = Aspect.Fill, InputTransparent = true, Opacity = showLocked ? 1 : 0 };
-            layer.Children.Add(Place(gray, island.Box));
-
-            var caption = Ui.Text(Caption(island, !showLocked), 10, Pal.Ink, true, TextAlignment.Center);
-            var pill = new Border
-            {
-                Content = caption,
-                BackgroundColor = PillFill,
-                Stroke = new SolidColorBrush(Color.FromArgb("#E9C9D6")),
-                StrokeThickness = 1,
-                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(10) },
-                Padding = new Thickness(8, 3),
-                HorizontalOptions = LayoutOptions.Center,
-                VerticalOptions = LayoutOptions.End
-            };
-            // подпись внизу острова; цвета свои, а не темы: карта всегда на светлой воде
-            caption.TextColor = PillInk;
-            pills[island.Number] = (pill, caption);
             var box = island.Box;
-            var target = island;
+            double center = box.X + box.Width / 2;
+            double artWidth = box.Width * MapScale;
+            var artSlot = new Rect(center - artWidth / 2, 0, artWidth, 1);
+            var art = new AbsoluteLayout();
+            art.Children.Add(Place(new ShoreFoam(island.Image), artSlot));
+            art.Children.Add(Place(new Image { Source = $"island_{island.Image}.png", Aspect = Aspect.AspectFit, InputTransparent = true }, artSlot));
+            var gray = new Image { Source = $"island_{island.Image}_gray.png", Aspect = Aspect.AspectFit, InputTransparent = true, Opacity = showLocked ? 1 : 0 };
+            art.Children.Add(Place(gray, artSlot));
+
+            var caption = MapMenu.Label(Caption(island, !showLocked), 9 * MapScale, palette.Ink, "MapHeadline");
+            caption.MaxLines = 2;
+            caption.LineBreakMode = LineBreakMode.TailTruncation;
+            var pill = palette.Pill(caption);
+            pill.Padding = new Thickness(8 * MapScale, 2 * MapScale);
+            pill.MinimumHeightRequest = 20 * MapScale;
+            pill.VerticalOptions = LayoutOptions.Start;
 
             var hit = new BoxView { Color = Colors.Transparent };
             SemanticProperties.SetDescription(hit, island.Name + (open ? ", открыт" : ", закрыт"));
             AutomationProperties.SetIsInAccessibleTree(hit, true);
-            Ui.OnTap(hit, () => Tap(target));
-            layer.Children.Add(Place(hit, Inset(box, 0.12)));
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += (_, _) => Tap(island);
+            hit.GestureRecognizers.Add(tap);
+            art.Children.Add(Place(hit, Inset(artSlot, 0.12)));
 
-            // подпись тоже выбирает остров: на неё нажимают чаще, чем на картинку
-            var pillHost = new Grid { CascadeInputTransparent = false, InputTransparent = true };
-            pillHost.Children.Add(pill);
-            Ui.OnTap(pill, () => Tap(target));
-            layer.Children.Add(Place(pillHost, new Rect(box.X, box.Y, box.Width, box.Height)));
+            var button = new MenuButton(pill, caption.Text, () => Tap(island), palette.Primary, hitHeight: CaptionHeight)
+            {
+                HorizontalOptions = LayoutOptions.Center
+            };
+            var pillHost = new Grid();
+            pillHost.Children.Add(button);
+            var captions = new AbsoluteLayout();
+            double captionWidth = Math.Min(CaptionWidth, 2 * Math.Min(center, 1 - center) - .02);
+            captions.Children.Add(Place(pillHost, new Rect(center - captionWidth / 2, 0, captionWidth, 1)));
 
             // замок есть только у закрытого острова: у прозрачного осталась бы его тень
             if (showLocked)
             {
                 var lockBadge = LockBadge(island.Soon);
-                layer.Children.Add(Place(lockBadge, new Rect(box.X + box.Width / 2 - 0.07, box.Y + 0.06, 0.14, 0.074)));
-                locked[island.Number] = (gray, lockBadge, caption);
+                art.Children.Add(Place(lockBadge, new Rect(box.X + box.Width / 2 - 0.07, .10, 0.14, .43)));
+                locked[island.Number] = (gray, lockBadge, caption, button);
             }
+            if (island == lastOpen)
+            {
+                double dockX = center < .5 ? artSlot.X + artSlot.Width : artSlot.X - boatSlot.Width;
+                double boatHeight = .66 / MapScale;
+                art.Children.Add(Place(boat, new Rect(dockX, 1 - boatHeight, boatSlot.Width, boatHeight)));
+            }
+
+            var row = new Grid
+            {
+                RowSpacing = 3 * MapScale,
+                RowDefinitions = { new RowDefinition(GridLength.Star), new RowDefinition(new GridLength(CaptionHeight)) }
+            };
+            row.Children.Add(art);
+            Grid.SetRow(captions, 1);
+            row.Children.Add(captions);
+            layer.Children.Add(Place(row, new Rect(0, box.Y, 1, box.Height)));
         }
 
-        boat = new Image { Source = "map_manul.png", Aspect = Aspect.Fill };
-        SemanticProperties.SetDescription(boat, "Манул в лодке");
-        Ui.OnTap(boat, () =>
-        {
-            Sound.Play("tap");
-            _ = boat.Bounce();
-            Float("Выбери остров — поплыли!", Islands.Boat);
-        });
-        layer.Children.Add(Place(boat, Islands.Boat));
         // лодка покачивается на волнах несколько раз при появлении карты
         Anim.Idle(boat, 3, 2600, cycles: 4);
 
-        var frame = new Border
-        {
-            Content = layer,
-            StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(26) }
-        };
-        // поля тени одинаковые со всех сторон: карта внутри остаётся квадратной
-        Content = new Lifted(frame, 26, pad: new Thickness(6));
-        // Портретная карта сохраняет пропорции островов.
-        SizeChanged += (s, e) =>
-        {
-            if (Width > 0 && Math.Abs(HeightRequest - Width * 1.9) > 0.5) HeightRequest = Width * 1.9;
-        };
+        Content = layer;
+        HeightRequest = 520 * MapScale;
+    }
+
+    public void Fit(double width, double viewportHeight)
+    {
+        if (width <= 0 || viewportHeight <= 0) return;
+        var height = Math.Max(Math.Max(520, Math.Min(width * 1.32, 660)), viewportHeight) * MapScale;
+        if (Math.Abs(HeightRequest - height) > .5) HeightRequest = height;
     }
 
     static string Caption(Island island, bool open)
@@ -157,22 +169,8 @@ public class IslandMap : ContentView
             Float(prev != null ? $"Пройди «{prev.Name}», чтобы открыть" : "Пока закрыто", island.Box);
             return;
         }
-        _ = Pick(island);
-    }
-
-    // выбранный остров: подпись загорается и подпрыгивает, потом облака
-    async Task Pick(Island island)
-    {
         if (picking) return;
         picking = true;
-        if (pills.TryGetValue(island.Number, out var p))
-        {
-            p.Pill.BackgroundColor = PillPicked;
-            p.Pill.Stroke = new SolidColorBrush(Color.FromArgb("#FFFFFF"));
-            p.Caption.TextColor = Color.FromArgb("#FFFFFF");
-            await p.Pill.Zoom(1.15, 140, Easing.CubicOut);
-            await p.Pill.Zoom(1.05, 160, Easing.CubicIn);
-        }
         Opened?.Invoke(island);
     }
 
@@ -231,6 +229,7 @@ public class IslandMap : ContentView
                 // упавший замок убирается целиком: у прозрачного осталась бы тень
                 l.Lock.IsVisible = false;
                 l.Caption.Text = Caption(island, true);
+                l.Button.SetDescription(l.Caption.Text);
                 Float($"Открыто: {island.Name}!", island.Box);
                 locked.Remove(island.Number);
             }

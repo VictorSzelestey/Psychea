@@ -7,7 +7,6 @@ namespace PsyPath.Views;
 // Коды хранятся на сервере, каждый пользователь вводит код один раз
 public class AdminPromoPage : AdminBase
 {
-    bool loading;
     // черновик нового кода переживает перезагрузку списка
     string code = "";
     string reward = "crystals";
@@ -24,17 +23,15 @@ public class AdminPromoPage : AdminBase
 
     protected override void Refresh() => _ = Load();
 
-    async Task Load()
+    Task Load() => LoadStatistics(async cancel =>
     {
-        if (loading) return;
         if (Api.User?.IsAdmin != true)
         {
             Show("ПРОМОКОДЫ", Message("Промокоды создаёт только админ.", Pal.RedInk));
             return;
         }
-        loading = true;
         var r = await Api.AdminPromos();
-        loading = false;
+        if (cancel.IsCancellationRequested) return;
         if (!r.Ok)
         {
             Show("ПРОМОКОДЫ", Message(r.Error, Pal.RedInk));
@@ -77,7 +74,7 @@ public class AdminPromoPage : AdminBase
         }
         if (count == 0) stack.Children.Add(Ui.Text("Промокодов пока нет.", 12, Pal.Ink2));
         Show("ПРОМОКОДЫ", stack, animate: true);
-    }
+    });
 
     static string Describe(string reward, int amount, string item) =>
         reward == "crystals"

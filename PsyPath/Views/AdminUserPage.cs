@@ -19,7 +19,7 @@ public class AdminUserPage : AdminBase
 
     protected override void Refresh() => _ = Load();
 
-    async Task Load()
+    Task Load() => LoadStatistics(async cancel =>
     {
         if (Api.User?.IsAdmin != true)
         {
@@ -28,6 +28,7 @@ public class AdminUserPage : AdminBase
         }
         var owner = Api.User;
         var r = await Api.AdminUser(id);
+        if (cancel.IsCancellationRequested) return;
         if (Api.User != owner) { Show("ПОЛЬЗОВАТЕЛЬ", Message("Нет доступа")); return; }
         RetryOffline(r, Load);
         if (!r.Ok)
@@ -133,7 +134,7 @@ public class AdminUserPage : AdminBase
         }
 
         Show("ПОЛЬЗОВАТЕЛЬ", stack, animate: true);
-    }
+    });
 
     // кнопка смены роли: подтверждение, запрос, перезагрузка карточки
     Btn RoleButton(string text, Color fill, Color ink, string newRole, string title, string question, string done)

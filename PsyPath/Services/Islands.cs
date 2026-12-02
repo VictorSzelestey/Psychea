@@ -87,8 +87,10 @@ public static class Islands
 
     public static Theme ThemeOf(Island island) => Themes.Find(island.Theme);
 
+    public static Theme MapTheme => Themes.All.FirstOrDefault(t => t.Id == AppState.P.Theme && t.Island == 0) ?? Themes.Find("rose");
+
     // тема на экране: на острове — его, на карте — выбранная в магазине
-    public static Theme CurrentTheme => Active != null ? ThemeOf(Active) : Themes.All.FirstOrDefault(t => t.Id == AppState.P.Theme && t.Island == 0) ?? Themes.Find("rose");
+    public static Theme CurrentTheme => Active != null ? ThemeOf(Active) : MapTheme;
 
     // тема острова доступна в магазине, когда остров открыт; остальные темы — по цене
     public static bool ThemeOpen(Theme t) => t.Island == 0 || (Find(t.Island) is { } island && IsOpen(island));

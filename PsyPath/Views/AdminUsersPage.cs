@@ -6,7 +6,6 @@ namespace PsyPath.Views;
 public class AdminUsersPage : AdminBase
 {
     int page;
-    bool loading;
     public AdminUsersPage()
     {
         Show("ПОЛЬЗОВАТЕЛИ", Message("ЗАГРУЗКА…"));
@@ -14,18 +13,17 @@ public class AdminUsersPage : AdminBase
 
     protected override void Refresh() => _ = Load();
 
-    async Task Load()
+    Task Load() => LoadStatistics(async cancel =>
     {
-        if (loading) return;
         if (Api.User?.IsAdmin != true)
         {
             Show("ПОЛЬЗОВАТЕЛИ", Message("Нет доступа к управлению пользователями.", Pal.RedInk));
             return;
         }
-        loading = true;
         var r = await Api.AdminUsers(page);
+        if (cancel.IsCancellationRequested) return;
         var summary = await Api.AdminSummary();
-        loading = false;
+        if (cancel.IsCancellationRequested) return;
         RetryOffline(r, Load);
         if (Api.User?.IsAdmin != true) { Show("ПОЛЬЗОВАТЕЛИ", Message("Нет доступа")); return; }
         if (!r.Ok)
@@ -64,8 +62,15 @@ public class AdminUsersPage : AdminBase
             var o = summary.Body;
             stack.Children.Insert(0, Message($"Всего {o.GetProperty("users")} · Администраторы {o.GetProperty("admins")} · Менеджеры {o.GetProperty("managers")}"));
         }
-        if (page > 0) stack.Children.Add(Form.Link("◀ Предыдущая", Pal.Ink, async () => { page--; await Load(); }));
-        if (count == 25) stack.Children.Add(Form.Link("Следующая ▶", Pal.Ink, async () => { page++; await Load(); }));
+        if (page > 0) stack.Children.Add(Form.Link("◀ Предыдущая", Pal.Ink, () => ChangePage(-1)));
+        if (count == 25) stack.Children.Add(Form.Link("Следующая ▶", Pal.Ink, () => ChangePage(1)));
         Show("ПОЛЬЗОВАТЕЛИ", stack, animate: true);
+    });
+
+    void ChangePage(int step)
+    {
+        if (StatisticsLoading) return;
+        page += step;
+        _ = Load();
     }
 }

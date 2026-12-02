@@ -34,6 +34,7 @@ public class PathPage : DataPage
     Clouds? clouds;
     IslandMap? map;
     bool traveling;
+    bool openingClouds;
     bool lessonsVisible;
     int? expandedSection;
 
@@ -46,6 +47,7 @@ public class PathPage : DataPage
 
     protected override bool UsesMapTheme => true;
     protected override bool AnimateEnter => !cloudsClosed;
+    protected override View CreateBackdrop() => Islands.Active == null ? new RadianceWater() : base.CreateBackdrop();
 
     protected override void Refresh()
     {
@@ -67,6 +69,7 @@ public class PathPage : DataPage
     // «Назад» на острове возвращает на карту, а не закрывает приложение
     protected override bool OnBackButtonPressed()
     {
+        if (traveling || cloudsClosed) return true;
         if (Islands.Active == null || NoteOpen) return base.OnBackButtonPressed();
         if (lessonsVisible) ShowLessons(false);
         else _ = Travel(null);
@@ -75,15 +78,23 @@ public class PathPage : DataPage
 
     async Task AfterShow()
     {
-        if (cloudsClosed && clouds != null)
+        if (openingClouds) return;
+        if (cloudsClosed && clouds is { } curtain)
         {
-            // экран успевает нарисоваться под облаками; флаг снимается после паузы,
-            // иначе въезд вкладки (PlayEnter сразу после Refresh) проявил бы её вместе с облаками с нуля
-            await Task.Delay(140);
-            // на острове экран под облаками доезжает до текущего урока
-            if (currentStop != null && scroll != null) await scroll.ScrollToAsync(currentStop, ScrollToPosition.Center, false);
-            cloudsClosed = false;
-            await clouds.Open();
+            openingClouds = true;
+            try
+            {
+                // Экран успевает разложиться под облаками, в том числе у нижнего края.
+                if (!Anim.Reduced) await Task.Delay(140);
+                if (currentStop != null && scroll != null)
+                    await scroll.ScrollToAsync(currentStop, ScrollToPosition.Center, false);
+            }
+            finally
+            {
+                await curtain.Open();
+                cloudsClosed = openingClouds = false;
+                if (Islands.Active != null) ClearValue(Shell.TabBarIsVisibleProperty);
+            }
         }
         if (map != null) await map.Reveal();
         await ShowNotices();
@@ -123,9 +134,11 @@ public class PathPage : DataPage
     // на остров или на карту (null): облака закрывают экран, тема меняется, вкладки собираются заново
     async Task Travel(Island? to)
     {
-        if (traveling) return;
+        if (traveling || cloudsClosed) return;
         traveling = true;
         Sound.Play("flip");
+        // На острове системная панель Shell лежит за пределами страницы.
+        if (Islands.Active != null && !Anim.Reduced) Shell.SetTabBarIsVisible(this, false);
         if (clouds != null) await clouds.Close();
         Islands.Enter(to);
         cloudsClosed = true;
@@ -157,16 +170,20 @@ public class PathPage : DataPage
         {
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }
         };
-        root.Children.Add(Hud(level, lv));
+        var island = Islands.Active;
+        root.Children.Add(island == null ? MapHud(level, lv) : Hud(level, lv));
 
-        var path = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(18, 12, 18, 32) };
+        var path = new VerticalStackLayout
+        {
+            Spacing = 14,
+            Padding = island == null ? Thickness.Zero : new Thickness(18, 12, 18, 32)
+        };
 
         // Первый непройденный урок острова открывает следующий шаг.
         var states = new Dictionary<string, LessonState>();
         Lesson? current = null;
-        var active = Islands.Active;
         bool precedingPassed = true;
-        foreach (var sec in active == null ? new List<Section>() : Islands.SectionsOf(active))
+        foreach (var sec in island == null ? new List<Section>() : Islands.SectionsOf(island))
         {
             foreach (var lesson in sec.Lessons)
             {
@@ -179,7 +196,6 @@ public class PathPage : DataPage
             }
         }
 
-        var island = Islands.Active;
         if (island == null)
         {
             map = new IslandMap();
@@ -204,17 +220,131 @@ public class PathPage : DataPage
             path.Children.Add(Road(island, states));
         }
 
-        scroll = new ScrollView { Content = path };
-        Grid.SetRow(scroll, 1);
-        root.Children.Add(scroll);
+        var scroller = scroll = new ScrollView { Content = path };
+        if (map is { } currentMap)
+        {
+            scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Never;
+            scroller.SizeChanged += (_, _) => currentMap.Fit(scroller.Width, scroller.Height - MapTabsClearance);
+        }
+        Grid.SetRow(scroller, 1);
+        root.Children.Add(scroller);
 
-        // облака поверх всего экрана, вместе с верхней панелью
-        clouds = new Clouds(cloudsClosed);
-        Grid.SetRowSpan(clouds, 2);
-        root.Children.Add(clouds);
+        if (cloudsClosed && island != null && !Anim.Reduced) Shell.SetTabBarIsVisible(this, false);
+        SetBody(root, path);
+        // Root включает и карту, и плавающую нижнюю панель.
+        clouds ??= new Clouds(cloudsClosed);
+        Root.Children.Add(clouds);
+        return scroller;
+    }
 
-        SetBody(root);
-        return scroll;
+    protected override void UpdateBottomInset()
+    {
+        base.UpdateBottomInset();
+        if (map is { } currentMap && scroll is { } scroller)
+            currentMap.Fit(scroller.Width, scroller.Height - MapTabsClearance);
+    }
+
+    View MapHud(int level, LevelInfo info)
+    {
+        var palette = new MapPalette(Islands.MapTheme);
+        int goal = AppState.DailyGoalXp;
+        int today = Math.Min(AppState.TodayXp, goal);
+        var header = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(16, 10, 16, 4) };
+        var row = new Grid { ColumnSpacing = 6 };
+        foreach (var width in new[] { GridLength.Auto, GridLength.Star, GridLength.Auto })
+            row.ColumnDefinitions.Add(new ColumnDefinition(width));
+
+        Border avatar = Avatars.Exists(AppState.P.Avatar)
+            ? Avatars.View(AppState.P.Avatar, Api.User?.DisplayName ?? "", 44, AppState.P.Frame)
+            : palette.Pill(Ui.Mascot(44), palette.Surface);
+        if (Cosmetics.FindFrame(AppState.P.Frame) == null)
+        {
+            avatar.Stroke = new SolidColorBrush(palette.Outline);
+            avatar.StrokeThickness = 2;
+        }
+        avatar.WidthRequest = 44;
+        avatar.HeightRequest = 44;
+        avatar.HorizontalOptions = LayoutOptions.Center;
+        avatar.VerticalOptions = LayoutOptions.Center;
+        var face = new MenuButton(avatar, "Сменить аватарку", async () => await Push(new AvatarPage()), palette.Primary, 24);
+        face.MinimumWidthRequest = 48;
+        row.Children.Add(face);
+
+        var counters = new Grid { ColumnSpacing = 4, HorizontalOptions = LayoutOptions.Start };
+        counters.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        counters.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        counters.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        var (flame, flameAccent) = StreakBurst.FlameColors(AppState.DisplayStreak);
+        counters.Children.Add(MapCounter(palette, AppState.DisplayStreak.ToString(), "Серия дней", Icons.Flame, flame, flameAccent));
+        var xp = MapCounter(palette, Short(AppState.P.TotalXp), "Всего XP", Icons.Brain, palette.Primary, palette.ProgressEnd);
+        Grid.SetColumn(xp, 1);
+        counters.Children.Add(xp);
+        var crystals = MapCounter(palette, Short(AppState.P.Crystals), "Кристаллы", Icons.Crystal, Pal.Teal, Pal.Cyan,
+            async () => await Push(new ShopPage()));
+        Grid.SetColumn(crystals, 2);
+        counters.Children.Add(crystals);
+        Grid.SetColumn(counters, 1);
+        row.Children.Add(counters);
+
+        var gear = palette.Pill(new PixelIcon(Icons.Gear, palette.Primary, 22, palette.Surface)
+        {
+            HorizontalOptions = LayoutOptions.Center
+        });
+        gear.HeightRequest = 40;
+        var settings = new MenuButton(gear, "Настройки", async () => await Push(new SettingsPage()), palette.Primary, 24) { WidthRequest = 48 };
+        Grid.SetColumn(settings, 2);
+        row.Children.Add(settings);
+        header.Children.Add(row);
+
+        var labels = new Grid { ColumnSpacing = 8 };
+        labels.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        labels.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        var rank = MapMenu.Label($"Уровень {level} · {info.Name}", 13, palette.OnWater, spacing: .2);
+        rank.HorizontalTextAlignment = TextAlignment.Start;
+        labels.Children.Add(rank);
+        var daily = MapMenu.Label($"Цель дня {today}/{goal} XP", 13, palette.OnWater, spacing: .2);
+        Grid.SetColumn(daily, 1);
+        labels.Children.Add(daily);
+        header.Children.Add(labels);
+
+        double progress = Math.Clamp((AppState.P.Rating - info.RatingFrom) / Math.Max(1.0, info.RatingTo - info.RatingFrom + 1), 0, 1);
+        var track = new Grid { HeightRequest = 6 };
+        track.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(progress, GridUnitType.Star)));
+        track.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1 - progress, GridUnitType.Star)));
+        if (progress > 0)
+        {
+            track.Children.Add(new BoxView
+            {
+                CornerRadius = 4,
+                Background = new LinearGradientBrush(new GradientStopCollection
+                {
+                    new(palette.Primary, 0), new(palette.ProgressEnd, 1)
+                }, new Point(0, 0), new Point(1, 0))
+            });
+        }
+        var bar = palette.Pill(track, palette.Track);
+        bar.StrokeThickness = 0;
+        bar.Padding = 2;
+        SemanticProperties.SetDescription(bar, $"Прогресс уровня: {progress:P0}");
+        AutomationProperties.SetIsInAccessibleTree(bar, true);
+        header.Children.Add(bar);
+        return header;
+    }
+
+    static View MapCounter(MapPalette palette, string value, string name, string[] icon, Color ink, Color accent, Action? open = null)
+    {
+        var row = new HorizontalStackLayout { Spacing = 4, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+        row.Children.Add(new PixelIcon(icon, ink, 16, accent));
+        row.Children.Add(MapMenu.Label(value, 13, palette.Ink, "MapNumbers"));
+        var pill = palette.Pill(row);
+        pill.Padding = new Thickness(7, 0);
+        pill.HeightRequest = 32;
+        string description = $"{name}: {value}";
+        if (open != null) return new MenuButton(pill, description + ". Открыть магазин", open, palette.Primary);
+        pill.VerticalOptions = LayoutOptions.Center;
+        AutomationProperties.SetIsInAccessibleTree(pill, true);
+        SemanticProperties.SetDescription(pill, description);
+        return pill;
     }
 
     // шапка острова: картинка, название, сколько пройдено и дорога назад к карте

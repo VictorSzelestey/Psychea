@@ -250,7 +250,10 @@ public class QuestionnairePage : BasePage
         else
         {
             if (!orders.TryGetValue(index, out var order))
-                orders[index] = order = Enumerable.Range(0, q.Options.Count).OrderBy(_ => rnd.Next()).ToList();
+            {
+                var indices = Enumerable.Range(0, q.Options.Count);
+                orders[index] = order = (quiz.OrderedOptions ? indices : indices.OrderBy(_ => rnd.Next())).ToList();
+            }
             foreach (int i in order)
                 AddAnswer(q.Options[i].Text, i);
         }

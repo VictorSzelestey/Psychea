@@ -91,6 +91,8 @@ public class Questionnaire
     public string Emoji { get; set; } = "";
     public string Kind { get; set; } = "choice";
     public string Mode { get; set; } = "scales";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OrderedOptions { get; set; }
     // режим quadrants: граница, выше которой шкала считается высокой
     public int Split { get; set; }
     public string About { get; set; } = "";

@@ -62,7 +62,7 @@ public class ReferencePage : BasePage
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
 
-        SetBody(root);
+        SetBody(root, stack);
         RebuildList();
     }
 

@@ -21,6 +21,9 @@ public static class MauiProgram
                 fonts.AddFont("DejaVuSansMono-Bold.ttf", "MonoBold");
                 fonts.AddFont("Nunito-Regular.ttf", "Body");
                 fonts.AddFont("Nunito-ExtraBold.ttf", "BodyBold");
+                fonts.AddFont("Nunito-Bold.ttf", "MapLabel");
+                fonts.AddFont("Rubik-Bold.ttf", "MapHeadline");
+                fonts.AddFont("JetBrainsMono-SemiBold.ttf", "MapNumbers");
             });
 
         return builder.Build();

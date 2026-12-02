@@ -12,6 +12,12 @@ class CloudsDrawable : IDrawable
     public void Draw(ICanvas canvas, RectF rect)
     {
         if (Progress <= 0) return;
+        if (Progress >= 1)
+        {
+            canvas.FillColor = Body;
+            canvas.FillRectangle(rect);
+            return;
+        }
         float w = rect.Width, h = rect.Height;
         float r = Math.Max(w, h) * 0.13f;
         // кромка гряды при Progress = 1 — середина экрана; при 0 гряда целиком за краем вместе с клубами
@@ -58,6 +64,7 @@ public class Clouds : GraphicsView
         drawable.Progress = closed ? 1 : 0;
         BackgroundColor = Colors.Transparent;
         // закрытые облака не пропускают нажатия к экрану под ними
+        IsVisible = closed;
         InputTransparent = !closed;
     }
 
@@ -67,12 +74,19 @@ public class Clouds : GraphicsView
 
     Task Run(float to, uint ms)
     {
-        InputTransparent = to == 0;
+        IsVisible = true;
+        InputTransparent = false;
         float from = drawable.Progress;
-        if (Anim.Reduced || from == to)
+        void Complete()
         {
             drawable.Progress = to;
             Invalidate();
+            IsVisible = to != 0;
+            InputTransparent = to == 0;
+        }
+        if (Anim.Reduced || from == to)
+        {
+            Complete();
             return Task.CompletedTask;
         }
         var done = new TaskCompletionSource();
@@ -80,7 +94,11 @@ public class Clouds : GraphicsView
         {
             drawable.Progress = (float)v;
             Invalidate();
-        }, from, to).Commit(this, "clouds", 16, ms, Easing.Linear, (v, c) => done.TrySetResult());
+        }, from, to).Commit(this, "clouds", 16, ms, Easing.Linear, (_, _) =>
+        {
+            Complete();
+            done.TrySetResult();
+        });
         return done.Task;
     }
 }

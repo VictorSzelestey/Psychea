@@ -693,10 +693,14 @@ public abstract class BasePage : ContentPage
     protected readonly Grid Root = new();
     readonly bool isTab;
     View? body;
+    View? mapTabs;
+    Layout? tabContent;
+    Thickness tabContentPadding;
     bool? landscape;
     bool navigating;
 
     protected virtual bool UsesMapTheme => false;
+    protected virtual View CreateBackdrop() => new Backdrop();
 
     void ApplyPageTheme()
     {
@@ -713,18 +717,71 @@ public abstract class BasePage : ContentPage
         NavigationPage.SetHasNavigationBar(this, false);
         if (hideTabs) Shell.SetTabBarIsVisible(this, false);
         SizeChanged += (s, e) => OnResize();
+        Root.SizeChanged += (_, _) => UpdateBottomInset();
+        Root.Loaded += (_, _) => Dispatcher.Dispatch(UpdateBottomInset);
     }
 
     protected bool IsLandscape => Width > Height;
 
-    protected void SetBody(View body)
+    protected void SetBody(View body, Layout? scrollContent = null)
     {
         this.body = body;
         ApplyWidth();
         Root.Children.Clear();
-        Root.Children.Add(new Backdrop());
+        Root.Children.Add(CreateBackdrop());
         Root.Children.Add(body);
+        if (mapTabs != null) mapTabs.SizeChanged -= OnMapTabsSizeChanged;
+        mapTabs = null;
+        tabContent = null;
+        MapTabsClearance = 0;
+        if (isTab && Shell.Current is AppShell { UsesMapTabs: true } shell)
+        {
+            Shell.SetTabBarIsVisible(this, false);
+            mapTabs = shell.MapTabs(this);
+            mapTabs.VerticalOptions = LayoutOptions.End;
+            mapTabs.SizeChanged += OnMapTabsSizeChanged;
+            tabContent = scrollContent;
+            if (tabContent != null) tabContentPadding = tabContent.Padding;
+            Root.Children.Add(mapTabs);
+        }
         Content = Root;
+        UpdateBottomInset();
+    }
+
+    void OnMapTabsSizeChanged(object? sender, EventArgs e) => UpdateBottomInset();
+
+    protected double MapTabsClearance { get; private set; }
+
+    protected double BottomInset
+    {
+        get
+        {
+#if ANDROID
+            if (Root.Handler?.PlatformView is Android.Views.View { IsAttachedToWindow: true } view)
+            {
+                var location = new int[2];
+                using var visible = new Android.Graphics.Rect();
+                view.GetLocationOnScreen(location);
+                view.GetWindowVisibleDisplayFrame(visible);
+                if (!visible.IsEmpty)
+                    return Math.Max(0, location[1] + view.Height - visible.Bottom) / view.Resources!.DisplayMetrics!.Density;
+            }
+#endif
+            return 0;
+        }
+    }
+
+    protected virtual void UpdateBottomInset()
+    {
+        if (mapTabs == null) return;
+        var side = Math.Max(16, (Width - 608) / 2);
+        double bottom = 16 + BottomInset;
+        mapTabs.Margin = new Thickness(side, 0, side, bottom);
+        MapTabsClearance = Math.Max(58, mapTabs.Height) + bottom + 8;
+        // Запас внутри прокрутки позволяет поднять последний элемент над плавающей панелью.
+        if (tabContent != null)
+            tabContent.Padding = new Thickness(tabContentPadding.Left, tabContentPadding.Top,
+                tabContentPadding.Right, tabContentPadding.Bottom + MapTabsClearance);
     }
 
     // смена содержимого внутри экрана: старое уходит влево, новое приходит справа

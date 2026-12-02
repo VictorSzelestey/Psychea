@@ -7,24 +7,21 @@ namespace PsyPath.Views;
 // топ игроков по XP: список приходит с сервера при каждом открытии
 public class TopPage : AdminBase
 {
-    bool loading;
-
     public TopPage() => Show("ТОП-10 ИГРОКОВ", Message("Загружаю…"));
 
     protected override void Refresh() => _ = Load();
 
-    async Task Load()
+    Task Load() => LoadStatistics(async cancel =>
     {
-        if (loading) return;
-        loading = true;
         // сначала уходит свой свежий прогресс; без сети ждём не дольше 3 с
-        await Task.WhenAny(AppState.PushNow(), Task.Delay(3000));
+        await Task.WhenAny(AppState.PushNow(), Task.Delay(3000, cancel));
+        if (cancel.IsCancellationRequested) return;
         var r = await Api.Top();
-        loading = false;
+        if (cancel.IsCancellationRequested) return;
 
         if (r.Ok) ShowTop(r.Body);
         else ShowError(r.Error);
-    }
+    });
 
     void ShowError(string error)
     {

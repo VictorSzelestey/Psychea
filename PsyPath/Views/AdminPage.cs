@@ -12,13 +12,9 @@ public class AdminPage : AdminBase
         Show("АДМИН", Message("ЗАГРУЗКА…"));
     }
 
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        _ = Load();
-    }
+    protected override void Refresh() => _ = Load();
 
-    async Task Load()
+    Task Load() => LoadStatistics(async cancel =>
     {
         if (Api.User?.CanEditContent != true)
         {
@@ -31,7 +27,9 @@ public class AdminPage : AdminBase
             return;
         }
         var summary = await Api.AdminSummary();
+        if (cancel.IsCancellationRequested) return;
         var r = summary.Status == 404 || summary.Ok && summary.Status != 0 ? await Api.AdminStats() : summary with { Ok = false };
+        if (cancel.IsCancellationRequested) return;
         if (Api.User?.IsAdmin != true) { Show("АДМИН", Message("Нет доступа")); return; }
         RetryOffline(r, Load);
         if (!r.Ok)
@@ -45,7 +43,7 @@ public class AdminPage : AdminBase
             return;
         }
         Show("АДМИН", Build(r.Body), animate: true);
-    }
+    });
 
     View Build(JsonElement stats)
     {

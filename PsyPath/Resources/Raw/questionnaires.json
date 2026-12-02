@@ -860,6 +860,2126 @@
      "q": "Страдаете ли вы бессонницей?"
     }
    ]
+  },
+  {
+   "id": "stai",
+   "title": "Тревожность Спилбергера — Ханина",
+   "kind": "choice",
+   "mode": "scales",
+   "orderedOptions": true,
+   "about": "В первых 20 утверждениях оцени своё состояние сейчас. В следующих 20 отметь, как ты обычно себя чувствуешь.",
+   "source": "Ч. Д. Спилбергер, русскоязычная адаптация Ю. Л. Ханина",
+   "disclaimer": "Ситуативная шкала отражает самочувствие сейчас. Личностная шкала отражает, как ты обычно описываешь свои реакции.",
+   "scales": [
+    {
+     "key": "state",
+     "name": "Ситуативная тревожность",
+     "ranges": [
+      {
+       "max": 30,
+       "title": "Низкий уровень",
+       "text": "По твоим ответам ты сейчас испытываешь мало напряжения или беспокойства. Это оценка состояния в момент прохождения."
+      },
+      {
+       "max": 45,
+       "title": "Умеренный уровень",
+       "text": "По твоим ответам сейчас есть некоторое напряжение или беспокойство. В другой ситуации результат может быть другим."
+      },
+      {
+       "max": 80,
+       "title": "Высокий уровень",
+       "text": "По твоим ответам напряжение или беспокойство сейчас заметно выражены. Вспомни, что происходило в момент прохождения."
+      }
+     ]
+    },
+    {
+     "key": "trait",
+     "name": "Личностная тревожность",
+     "ranges": [
+      {
+       "max": 30,
+       "title": "Низкий уровень",
+       "text": "По твоим ответам в привычных ситуациях ты редко испытываешь выраженное беспокойство."
+      },
+      {
+       "max": 45,
+       "title": "Умеренный уровень",
+       "text": "По твоим ответам беспокойство возникает в некоторых привычных ситуациях, например в ожидании трудностей."
+      },
+      {
+       "max": 80,
+       "title": "Высокий уровень",
+       "text": "По твоим ответам беспокойство часто сопровождает привычные ситуации, например ожидание трудностей или мысли о делах."
+      }
+     ]
+    }
+   ],
+   "questions": [
+    {
+     "q": "Как ты себя чувствуешь в данный момент?\n\nЯ спокоен",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Мне ничто не угрожает",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Я нахожусь в напряжении",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Я испытываю сожаление",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Я чувствую себя свободно",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Я расстроен",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Меня волнуют возможные неудачи",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Я чувствую себя отдохнувшим",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Я встревожен",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Я испытываю чувство внутреннего удовлетворения",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Я уверен в себе",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Я нервничаю",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Я не нахожу себе места",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Я взвинчен",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Я не чувствую скованности",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Я доволен",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Я озабочен",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Я слишком возбуждён и мне не по себе",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 1},
+      {"text": "Пожалуй, так", "scale": "state", "points": 2},
+      {"text": "Верно", "scale": "state", "points": 3},
+      {"text": "Совершенно верно", "scale": "state", "points": 4}
+     ]
+    },
+    {
+     "q": "Мне радостно",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Мне приятно",
+     "options": [
+      {"text": "Нет, это не так", "scale": "state", "points": 4},
+      {"text": "Пожалуй, так", "scale": "state", "points": 3},
+      {"text": "Верно", "scale": "state", "points": 2},
+      {"text": "Совершенно верно", "scale": "state", "points": 1}
+     ]
+    },
+    {
+     "q": "Как ты себя чувствуешь обычно?\n\nЯ испытываю удовольствие",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 4},
+      {"text": "Иногда", "scale": "trait", "points": 3},
+      {"text": "Часто", "scale": "trait", "points": 2},
+      {"text": "Почти всегда", "scale": "trait", "points": 1}
+     ]
+    },
+    {
+     "q": "Я обычно быстро устаю",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Я легко могу заплакать",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Я хотел бы быть таким же счастливым, как и другие",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Нередко я проигрываю из-за того, что недостаточно быстро принимаю решения",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Обычно я чувствую себя бодрым",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 4},
+      {"text": "Иногда", "scale": "trait", "points": 3},
+      {"text": "Часто", "scale": "trait", "points": 2},
+      {"text": "Почти всегда", "scale": "trait", "points": 1}
+     ]
+    },
+    {
+     "q": "Я спокоен, хладнокровен и собран",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 4},
+      {"text": "Иногда", "scale": "trait", "points": 3},
+      {"text": "Часто", "scale": "trait", "points": 2},
+      {"text": "Почти всегда", "scale": "trait", "points": 1}
+     ]
+    },
+    {
+     "q": "Ожидаемые трудности обычно очень тревожат меня",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Я слишком переживаю из-за пустяков",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Я вполне счастлив",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 4},
+      {"text": "Иногда", "scale": "trait", "points": 3},
+      {"text": "Часто", "scale": "trait", "points": 2},
+      {"text": "Почти всегда", "scale": "trait", "points": 1}
+     ]
+    },
+    {
+     "q": "Я принимаю всё слишком близко к сердцу",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Мне не хватает уверенности в себе",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Обычно я чувствую себя в безопасности",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 4},
+      {"text": "Иногда", "scale": "trait", "points": 3},
+      {"text": "Часто", "scale": "trait", "points": 2},
+      {"text": "Почти всегда", "scale": "trait", "points": 1}
+     ]
+    },
+    {
+     "q": "Я стараюсь избегать критических ситуаций и трудностей",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "У меня бывает хандра",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Я доволен",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 4},
+      {"text": "Иногда", "scale": "trait", "points": 3},
+      {"text": "Часто", "scale": "trait", "points": 2},
+      {"text": "Почти всегда", "scale": "trait", "points": 1}
+     ]
+    },
+    {
+     "q": "Всякие пустяки отвлекают и волнуют меня",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Я так сильно переживаю свои разочарования, что потом долго не могу о них забыть",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    },
+    {
+     "q": "Я уравновешенный человек",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 4},
+      {"text": "Иногда", "scale": "trait", "points": 3},
+      {"text": "Часто", "scale": "trait", "points": 2},
+      {"text": "Почти всегда", "scale": "trait", "points": 1}
+     ]
+    },
+    {
+     "q": "Меня охватывает беспокойство, когда я думаю о своих делах и заботах",
+     "options": [
+      {"text": "Почти никогда", "scale": "trait", "points": 1},
+      {"text": "Иногда", "scale": "trait", "points": 2},
+      {"text": "Часто", "scale": "trait", "points": 3},
+      {"text": "Почти всегда", "scale": "trait", "points": 4}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "emotions-ipip",
+   "title": "Эмоции",
+   "kind": "choice",
+   "mode": "scales",
+   "orderedOptions": true,
+   "about": "Оцени, насколько каждое утверждение тебе подходит. В результате будут баллы по семи шкалам восприятия и выражения эмоций.",
+   "source": "IPIP, шкалы эмоциональности К. Барчард (2001)",
+   "disclaimer": "Середина каждой шкалы соответствует нейтральному ответу в среднем. У шкал разное число вопросов, поэтому их суммы лучше читать отдельно.",
+   "scales": [
+    {
+     "key": "positive_expression",
+     "name": "Выражение положительных эмоций",
+     "ranges": [
+      {
+       "max": 26,
+       "title": "Ниже середины",
+       "text": "По ответам ты склоняешься к более сдержанному выражению радости и теплоты."
+      },
+      {
+       "max": 27,
+       "title": "На середине",
+       "text": "Сумма соответствует нейтральной отметке этой шкалы. Отдельные ответы при этом могут различаться."
+      },
+      {
+       "max": 45,
+       "title": "Выше середины",
+       "text": "По ответам ты охотно показываешь радость, хорошее настроение и теплоту."
+      }
+     ]
+    },
+    {
+     "key": "negative_expression",
+     "name": "Выражение отрицательных эмоций",
+     "ranges": [
+      {
+       "max": 29,
+       "title": "Ниже середины",
+       "text": "По ответам ты чаще держишь грусть, страх или злость при себе."
+      },
+      {
+       "max": 30,
+       "title": "На середине",
+       "text": "Сумма соответствует нейтральной отметке этой шкалы. Отдельные ответы при этом могут различаться."
+      },
+      {
+       "max": 50,
+       "title": "Выше середины",
+       "text": "По ответам твои грусть, страх или злость чаще заметны окружающим."
+      }
+     ]
+    },
+    {
+     "key": "emotion_attention",
+     "name": "Внимание к эмоциям",
+     "ranges": [
+      {
+       "max": 29,
+       "title": "Ниже середины",
+       "text": "По ответам ты реже замечаешь свои чувства и размышляешь об их причинах."
+      },
+      {
+       "max": 30,
+       "title": "На середине",
+       "text": "Сумма соответствует нейтральной отметке этой шкалы. Отдельные ответы при этом могут различаться."
+      },
+      {
+       "max": 50,
+       "title": "Выше середины",
+       "text": "По ответам ты чаще замечаешь свои чувства и размышляешь о том, что их вызвало."
+      }
+     ]
+    },
+    {
+     "key": "emotion_decisions",
+     "name": "Роль эмоций в принятии решений",
+     "ranges": [
+      {
+       "max": 26,
+       "title": "Ниже середины",
+       "text": "По ответам при важных решениях ты чаще опираешься на факты и рассуждение."
+      },
+      {
+       "max": 27,
+       "title": "На середине",
+       "text": "Сумма соответствует нейтральной отметке этой шкалы. Отдельные ответы при этом могут различаться."
+      },
+      {
+       "max": 45,
+       "title": "Выше середины",
+       "text": "По ответам при важных решениях ты чаще прислушиваешься к своим чувствам."
+      }
+     ]
+    },
+    {
+     "key": "responsive_joy",
+     "name": "Отзывчивость на радость",
+     "ranges": [
+      {
+       "max": 29,
+       "title": "Ниже середины",
+       "text": "По ответам хорошее настроение окружающих реже передаётся тебе."
+      },
+      {
+       "max": 30,
+       "title": "На середине",
+       "text": "Сумма соответствует нейтральной отметке этой шкалы. Отдельные ответы при этом могут различаться."
+      },
+      {
+       "max": 50,
+       "title": "Выше середины",
+       "text": "По ответам тебе легко разделить радость других и подхватить их хорошее настроение."
+      }
+     ]
+    },
+    {
+     "key": "responsive_distress",
+     "name": "Отзывчивость к несчастьям",
+     "ranges": [
+      {
+       "max": 29,
+       "title": "Ниже середины",
+       "text": "По ответам чужая грусть и неприятности реже вызывают у тебя сильный эмоциональный отклик."
+      },
+      {
+       "max": 30,
+       "title": "На середине",
+       "text": "Сумма соответствует нейтральной отметке этой шкалы. Отдельные ответы при этом могут различаться."
+      },
+      {
+       "max": 50,
+       "title": "Выше середины",
+       "text": "По ответам чужая грусть и неприятности часто вызывают у тебя эмоциональный отклик."
+      }
+     ]
+    },
+    {
+     "key": "empathic_concern",
+     "name": "Эмоциональное участие",
+     "ranges": [
+      {
+       "max": 29,
+       "title": "Ниже середины",
+       "text": "По ответам ты реже отмечаешь сочувствие или желание включаться в трудности других."
+      },
+      {
+       "max": 30,
+       "title": "На середине",
+       "text": "Сумма соответствует нейтральной отметке этой шкалы. Отдельные ответы при этом могут различаться."
+      },
+      {
+       "max": 50,
+       "title": "Выше середины",
+       "text": "По ответам ты часто отмечаешь сочувствие и заботу о людях, столкнувшихся с трудностями."
+      }
+     ]
+    }
+   ],
+   "questions": [
+    {
+     "q": "Выражаю любовь жестами",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 1},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 4},
+      {"text": "Да", "scale": "positive_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Смеюсь громко, если смешно",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 1},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 4},
+      {"text": "Да", "scale": "positive_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Выражаю счастье по-детски",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 1},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 4},
+      {"text": "Да", "scale": "positive_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Читая, или смотря телевизор, иногда громко смеюсь",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 1},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 4},
+      {"text": "Да", "scale": "positive_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Крепко обнимаю близких друзей",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 1},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 4},
+      {"text": "Да", "scale": "positive_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Когда я счастлив (счастлива), показываю свои чувства",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 1},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 4},
+      {"text": "Да", "scale": "positive_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Мне трудно показать людям, что они мне небезразличны",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 5},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 2},
+      {"text": "Да", "scale": "positive_expression", "points": 1}
+     ]
+    },
+    {
+     "q": "Мне трудно выразить свою привязанность",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 5},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 2},
+      {"text": "Да", "scale": "positive_expression", "points": 1}
+     ]
+    },
+    {
+     "q": "Не делюсь с другими своим радостным настроением",
+     "options": [
+      {"text": "Нет", "scale": "positive_expression", "points": 5},
+      {"text": "Почти нет", "scale": "positive_expression", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "positive_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "positive_expression", "points": 2},
+      {"text": "Да", "scale": "positive_expression", "points": 1}
+     ]
+    },
+    {
+     "q": "Кричу, визжу, когда я зол (зла)",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 1},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 4},
+      {"text": "Да", "scale": "negative_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Не могу скрыть, что я расстроен (расстроена), если случится что-то плохое",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 1},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 4},
+      {"text": "Да", "scale": "negative_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Не скрываю свой страх",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 1},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 4},
+      {"text": "Да", "scale": "negative_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Подозреваю, что выражение лица выдает меня, если мне грустно",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 1},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 4},
+      {"text": "Да", "scale": "negative_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Показываю свою печаль",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 1},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 4},
+      {"text": "Да", "scale": "negative_expression", "points": 5}
+     ]
+    },
+    {
+     "q": "Как бы я не был несчастлив (несчастлива), я этого не показываю",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 5},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 2},
+      {"text": "Да", "scale": "negative_expression", "points": 1}
+     ]
+    },
+    {
+     "q": "Мне трудно показать людям, что я на них сержусь",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 5},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 2},
+      {"text": "Да", "scale": "negative_expression", "points": 1}
+     ]
+    },
+    {
+     "q": "Как бы я не был напуган (напугана), я этого не показываю",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 5},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 2},
+      {"text": "Да", "scale": "negative_expression", "points": 1}
+     ]
+    },
+    {
+     "q": "Редко показываю свой гнев",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 5},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 2},
+      {"text": "Да", "scale": "negative_expression", "points": 1}
+     ]
+    },
+    {
+     "q": "Хотел (хотела) бы, чтобы мне было легче показывать свои отрицательные эмоции",
+     "options": [
+      {"text": "Нет", "scale": "negative_expression", "points": 5},
+      {"text": "Почти нет", "scale": "negative_expression", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "negative_expression", "points": 3},
+      {"text": "Отчасти верно", "scale": "negative_expression", "points": 2},
+      {"text": "Да", "scale": "negative_expression", "points": 1}
+     ]
+    },
+    {
+     "q": "Думаю о причинах, вызвавших мои эмоции",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 4},
+      {"text": "Да", "scale": "emotion_attention", "points": 5}
+     ]
+    },
+    {
+     "q": "Обращаю много внимания на свои чувства",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 4},
+      {"text": "Да", "scale": "emotion_attention", "points": 5}
+     ]
+    },
+    {
+     "q": "Обычно осознаю, что я в данный момент чувствую",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 4},
+      {"text": "Да", "scale": "emotion_attention", "points": 5}
+     ]
+    },
+    {
+     "q": "Замечаю свои чувства",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 4},
+      {"text": "Да", "scale": "emotion_attention", "points": 5}
+     ]
+    },
+    {
+     "q": "Часто останавливаюсь, чтобы разобраться, что чувствую",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 4},
+      {"text": "Да", "scale": "emotion_attention", "points": 5}
+     ]
+    },
+    {
+     "q": "Редко думаю о своих чувствах",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 2},
+      {"text": "Да", "scale": "emotion_attention", "points": 1}
+     ]
+    },
+    {
+     "q": "Редко анализирую свои эмоции",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 2},
+      {"text": "Да", "scale": "emotion_attention", "points": 1}
+     ]
+    },
+    {
+     "q": "У меня нет контакта со своими чувствами",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 2},
+      {"text": "Да", "scale": "emotion_attention", "points": 1}
+     ]
+    },
+    {
+     "q": "Часто игнорирую свои чувства",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 2},
+      {"text": "Да", "scale": "emotion_attention", "points": 1}
+     ]
+    },
+    {
+     "q": "Редко замечаю свои эмоциональные реакции",
+     "options": [
+      {"text": "Нет", "scale": "emotion_attention", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_attention", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_attention", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_attention", "points": 2},
+      {"text": "Да", "scale": "emotion_attention", "points": 1}
+     ]
+    },
+    {
+     "q": "Делая важные решения, прислушиваюсь к своим чувствам",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 4},
+      {"text": "Да", "scale": "emotion_decisions", "points": 5}
+     ]
+    },
+    {
+     "q": "Обосновываю свои жизненные выборы скорее вдохновением, чем логикой",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 4},
+      {"text": "Да", "scale": "emotion_decisions", "points": 5}
+     ]
+    },
+    {
+     "q": "Планирую свою жизнь, основываясь на том, что я чувствую",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 4},
+      {"text": "Да", "scale": "emotion_decisions", "points": 5}
+     ]
+    },
+    {
+     "q": "Верю, что чувства определяют направление в жизни",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 4},
+      {"text": "Да", "scale": "emotion_decisions", "points": 5}
+     ]
+    },
+    {
+     "q": "Прислушиваюсь скорее к сердцу, чем к голове",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 1},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 4},
+      {"text": "Да", "scale": "emotion_decisions", "points": 5}
+     ]
+    },
+    {
+     "q": "Планирую свою жизнь логически",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 2},
+      {"text": "Да", "scale": "emotion_decisions", "points": 1}
+     ]
+    },
+    {
+     "q": "Думаю, что важные решения должны основываться на логических умозаключениях",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 2},
+      {"text": "Да", "scale": "emotion_decisions", "points": 1}
+     ]
+    },
+    {
+     "q": "Прислушиваюсь больше к голове, чем к сердцу",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 2},
+      {"text": "Да", "scale": "emotion_decisions", "points": 1}
+     ]
+    },
+    {
+     "q": "Принимаю решения, основываясь на фактах, а не на чувствах",
+     "options": [
+      {"text": "Нет", "scale": "emotion_decisions", "points": 5},
+      {"text": "Почти нет", "scale": "emotion_decisions", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "emotion_decisions", "points": 3},
+      {"text": "Отчасти верно", "scale": "emotion_decisions", "points": 2},
+      {"text": "Да", "scale": "emotion_decisions", "points": 1}
+     ]
+    },
+    {
+     "q": "Люблю наблюдать, как дети разворачивают подарки",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 4},
+      {"text": "Да", "scale": "responsive_joy", "points": 5}
+     ]
+    },
+    {
+     "q": "Если люди вокруг меня смеются, я обычно тоже начинаю смеяться",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 4},
+      {"text": "Да", "scale": "responsive_joy", "points": 5}
+     ]
+    },
+    {
+     "q": "Чувствую радость других",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 4},
+      {"text": "Да", "scale": "responsive_joy", "points": 5}
+     ]
+    },
+    {
+     "q": "Чувствую возбуждение, когда другие что-то празднуют",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 4},
+      {"text": "Да", "scale": "responsive_joy", "points": 5}
+     ]
+    },
+    {
+     "q": "На меня сильно действует хорошее настроение других",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 4},
+      {"text": "Да", "scale": "responsive_joy", "points": 5}
+     ]
+    },
+    {
+     "q": "Мне трудно оставаться в плохом настроении, если люди вокруг меня счастливы",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 4},
+      {"text": "Да", "scale": "responsive_joy", "points": 5}
+     ]
+    },
+    {
+     "q": "Не люблю быть среди счастливых людей, когда мне грустно",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 2},
+      {"text": "Да", "scale": "responsive_joy", "points": 1}
+     ]
+    },
+    {
+     "q": "На меня не влияет хорошее настроение других",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 2},
+      {"text": "Да", "scale": "responsive_joy", "points": 1}
+     ]
+    },
+    {
+     "q": "Редко заражаюсь возбуждением от других людей",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 2},
+      {"text": "Да", "scale": "responsive_joy", "points": 1}
+     ]
+    },
+    {
+     "q": "Не люблю праздники по поводу детских дней рождения",
+     "options": [
+      {"text": "Нет", "scale": "responsive_joy", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_joy", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_joy", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_joy", "points": 2},
+      {"text": "Да", "scale": "responsive_joy", "points": 1}
+     ]
+    },
+    {
+     "q": "На меня сильно действует несчастье других",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 4},
+      {"text": "Да", "scale": "responsive_distress", "points": 5}
+     ]
+    },
+    {
+     "q": "Меня легко растрогать до слез",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 4},
+      {"text": "Да", "scale": "responsive_distress", "points": 5}
+     ]
+    },
+    {
+     "q": "Страдаю, если кто-то рядом грустит",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 4},
+      {"text": "Да", "scale": "responsive_distress", "points": 5}
+     ]
+    },
+    {
+     "q": "Бываю расстроен (расстроена) несчастьем незнакомых мне людей",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 4},
+      {"text": "Да", "scale": "responsive_distress", "points": 5}
+     ]
+    },
+    {
+     "q": "Был бы расстроен (расстроена), увидев раненное животное",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 1},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 4},
+      {"text": "Да", "scale": "responsive_distress", "points": 5}
+     ]
+    },
+    {
+     "q": "Остаюсь хладнокровен (хладнокровна) даже в неприятных ситуациях",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 2},
+      {"text": "Да", "scale": "responsive_distress", "points": 1}
+     ]
+    },
+    {
+     "q": "Меня не легко взволновать какими-либо событиями",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 2},
+      {"text": "Да", "scale": "responsive_distress", "points": 1}
+     ]
+    },
+    {
+     "q": "На меня не действуют страдания других",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 2},
+      {"text": "Да", "scale": "responsive_distress", "points": 1}
+     ]
+    },
+    {
+     "q": "Редко плачу, глядя на печальные фильмы",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 2},
+      {"text": "Да", "scale": "responsive_distress", "points": 1}
+     ]
+    },
+    {
+     "q": "Остаюсь спокоен (спокойна) в критических ситуациях",
+     "options": [
+      {"text": "Нет", "scale": "responsive_distress", "points": 5},
+      {"text": "Почти нет", "scale": "responsive_distress", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "responsive_distress", "points": 3},
+      {"text": "Отчасти верно", "scale": "responsive_distress", "points": 2},
+      {"text": "Да", "scale": "responsive_distress", "points": 1}
+     ]
+    },
+    {
+     "q": "Забочусь о других",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 1},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 4},
+      {"text": "Да", "scale": "empathic_concern", "points": 5}
+     ]
+    },
+    {
+     "q": "Сочувствую тем, кому хуже, чем мне",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 1},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 4},
+      {"text": "Да", "scale": "empathic_concern", "points": 5}
+     ]
+    },
+    {
+     "q": "Сочувствую бездомным",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 1},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 4},
+      {"text": "Да", "scale": "empathic_concern", "points": 5}
+     ]
+    },
+    {
+     "q": "Считаю, что преступникам нужно скорее помогать, чем наказывать их",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 1},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 4},
+      {"text": "Да", "scale": "empathic_concern", "points": 5}
+     ]
+    },
+    {
+     "q": "Считаю, что бедные нуждаются в нашем сочувствии",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 1},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 2},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 4},
+      {"text": "Да", "scale": "empathic_concern", "points": 5}
+     ]
+    },
+    {
+     "q": "Мало забочусь о других",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 5},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 2},
+      {"text": "Да", "scale": "empathic_concern", "points": 1}
+     ]
+    },
+    {
+     "q": "Не сочувствую преступникам",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 5},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 2},
+      {"text": "Да", "scale": "empathic_concern", "points": 1}
+     ]
+    },
+    {
+     "q": "Смотрю свысока на любую слабость",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 5},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 2},
+      {"text": "Да", "scale": "empathic_concern", "points": 1}
+     ]
+    },
+    {
+     "q": "Не люблю быть вовлеченным в проблемы других",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 5},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 2},
+      {"text": "Да", "scale": "empathic_concern", "points": 1}
+     ]
+    },
+    {
+     "q": "Не сочувствую безработным",
+     "options": [
+      {"text": "Нет", "scale": "empathic_concern", "points": 5},
+      {"text": "Почти нет", "scale": "empathic_concern", "points": 4},
+      {"text": "Ни верно, ни неверно", "scale": "empathic_concern", "points": 3},
+      {"text": "Отчасти верно", "scale": "empathic_concern", "points": 2},
+      {"text": "Да", "scale": "empathic_concern", "points": 1}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tics",
+   "title": "Трирский опросник хронического стресса (TICS)",
+   "kind": "choice",
+   "mode": "scales",
+   "orderedOptions": true,
+   "about": "Вспомни последние три месяца. Для каждого утверждения отметь, как часто с тобой происходило описанное.",
+   "source": "П. Шульц, В. Шлотц и П. Беккер (2004). Ключ по девяти шкалам сверён по Petrowski et al. (2018), таблица 4.",
+   "disclaimer": "Балл отражает частоту ситуаций за последние три месяца. Подписи ориентируются на средний ответ по шкале. У шкал разное число вопросов, поэтому их суммы лучше читать отдельно.",
+   "scales": [
+    {
+     "key": "work_overload",
+     "name": "Перегрузка на работе",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто тебе не хватало времени на задачи или приходилось откладывать отдых."
+      },
+      {
+       "max": 8,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто тебе не хватало времени на задачи или приходилось откладывать отдых."
+      },
+      {
+       "max": 16,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто тебе не хватало времени на задачи или приходилось откладывать отдых."
+      },
+      {
+       "max": 24,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто тебе не хватало времени на задачи или приходилось откладывать отдых."
+      },
+      {
+       "max": 32,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто тебе не хватало времени на задачи или приходилось откладывать отдых."
+      }
+     ]
+    },
+    {
+     "key": "social_overload",
+     "name": "Социальная перегрузка",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто тебя нагружала ответственность за других людей или их дела."
+      },
+      {
+       "max": 6,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто тебя нагружала ответственность за других людей или их дела."
+      },
+      {
+       "max": 12,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто тебя нагружала ответственность за других людей или их дела."
+      },
+      {
+       "max": 18,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто тебя нагружала ответственность за других людей или их дела."
+      },
+      {
+       "max": 24,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто тебя нагружала ответственность за других людей или их дела."
+      }
+     ]
+    },
+    {
+     "key": "performance_pressure",
+     "name": "Давление ожиданий",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто ты ощущал давление ожиданий или необходимость доказывать свои возможности."
+      },
+      {
+       "max": 9,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто ты ощущал давление ожиданий или необходимость доказывать свои возможности."
+      },
+      {
+       "max": 18,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто ты ощущал давление ожиданий или необходимость доказывать свои возможности."
+      },
+      {
+       "max": 27,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто ты ощущал давление ожиданий или необходимость доказывать свои возможности."
+      },
+      {
+       "max": 36,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто ты ощущал давление ожиданий или необходимость доказывать свои возможности."
+      }
+     ]
+    },
+    {
+     "key": "work_discontent",
+     "name": "Неудовлетворённость работой",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто дела казались неинтересными, бессмысленными или плохо подходили твоим способностям."
+      },
+      {
+       "max": 8,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто дела казались неинтересными, бессмысленными или плохо подходили твоим способностям."
+      },
+      {
+       "max": 16,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто дела казались неинтересными, бессмысленными или плохо подходили твоим способностям."
+      },
+      {
+       "max": 24,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто дела казались неинтересными, бессмысленными или плохо подходили твоим способностям."
+      },
+      {
+       "max": 32,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто дела казались неинтересными, бессмысленными или плохо подходили твоим способностям."
+      }
+     ]
+    },
+    {
+     "key": "excessive_demands",
+     "name": "Чрезмерные требования на работе",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто задачи или требования давались с трудом даже при заметных усилиях."
+      },
+      {
+       "max": 6,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто задачи или требования давались с трудом даже при заметных усилиях."
+      },
+      {
+       "max": 12,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто задачи или требования давались с трудом даже при заметных усилиях."
+      },
+      {
+       "max": 18,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто задачи или требования давались с трудом даже при заметных усилиях."
+      },
+      {
+       "max": 24,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто задачи или требования давались с трудом даже при заметных усилиях."
+      }
+     ]
+    },
+    {
+     "key": "lack_of_recognition",
+     "name": "Недостаток признания",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто тебе казалось, что твой труд мало замечают, ценят или вознаграждают."
+      },
+      {
+       "max": 4,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто тебе казалось, что твой труд мало замечают, ценят или вознаграждают."
+      },
+      {
+       "max": 8,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто тебе казалось, что твой труд мало замечают, ценят или вознаграждают."
+      },
+      {
+       "max": 12,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто тебе казалось, что твой труд мало замечают, ценят или вознаграждают."
+      },
+      {
+       "max": 16,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто тебе казалось, что твой труд мало замечают, ценят или вознаграждают."
+      }
+     ]
+    },
+    {
+     "key": "social_tensions",
+     "name": "Напряжение в отношениях",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто у тебя возникали напряжённые разногласия, ссоры или затяжные конфликты."
+      },
+      {
+       "max": 6,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто у тебя возникали напряжённые разногласия, ссоры или затяжные конфликты."
+      },
+      {
+       "max": 12,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто у тебя возникали напряжённые разногласия, ссоры или затяжные конфликты."
+      },
+      {
+       "max": 18,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто у тебя возникали напряжённые разногласия, ссоры или затяжные конфликты."
+      },
+      {
+       "max": 24,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто у тебя возникали напряжённые разногласия, ссоры или затяжные конфликты."
+      }
+     ]
+    },
+    {
+     "key": "social_isolation",
+     "name": "Социальная изоляция",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто тебе не хватало общения или ты проводил больше времени в одиночестве, чем хотел."
+      },
+      {
+       "max": 6,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто тебе не хватало общения или ты проводил больше времени в одиночестве, чем хотел."
+      },
+      {
+       "max": 12,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто тебе не хватало общения или ты проводил больше времени в одиночестве, чем хотел."
+      },
+      {
+       "max": 18,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто тебе не хватало общения или ты проводил больше времени в одиночестве, чем хотел."
+      },
+      {
+       "max": 24,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто тебе не хватало общения или ты проводил больше времени в одиночестве, чем хотел."
+      }
+     ]
+    },
+    {
+     "key": "chronic_worrying",
+     "name": "Хроническое беспокойство",
+     "ranges": [
+      {
+       "max": 0,
+       "title": "Не отмечалось",
+       "text": "Эта шкала показывает, как часто возвращались тревожные мысли и как часто тебе было трудно от них отвлечься."
+      },
+      {
+       "max": 4,
+       "title": "До «редко»",
+       "text": "Эта шкала показывает, как часто возвращались тревожные мысли и как часто тебе было трудно от них отвлечься."
+      },
+      {
+       "max": 8,
+       "title": "От «редко» до «иногда»",
+       "text": "Эта шкала показывает, как часто возвращались тревожные мысли и как часто тебе было трудно от них отвлечься."
+      },
+      {
+       "max": 12,
+       "title": "От «иногда» до «часто»",
+       "text": "Эта шкала показывает, как часто возвращались тревожные мысли и как часто тебе было трудно от них отвлечься."
+      },
+      {
+       "max": 16,
+       "title": "От «часто» до «очень часто»",
+       "text": "Эта шкала показывает, как часто возвращались тревожные мысли и как часто тебе было трудно от них отвлечься."
+      }
+     ]
+    }
+   ],
+   "questions": [
+    {
+     "q": "Я откладывал отдых, в котором очень нуждался",
+     "options": [
+      {"text": "Никогда", "scale": "work_overload", "points": 0},
+      {"text": "Редко", "scale": "work_overload", "points": 1},
+      {"text": "Иногда", "scale": "work_overload", "points": 2},
+      {"text": "Часто", "scale": "work_overload", "points": 3},
+      {"text": "Очень часто", "scale": "work_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Я получал слишком мало признания за то, что делал",
+     "options": [
+      {"text": "Никогда", "scale": "lack_of_recognition", "points": 0},
+      {"text": "Редко", "scale": "lack_of_recognition", "points": 1},
+      {"text": "Иногда", "scale": "lack_of_recognition", "points": 2},
+      {"text": "Часто", "scale": "lack_of_recognition", "points": 3},
+      {"text": "Очень часто", "scale": "lack_of_recognition", "points": 4}
+     ]
+    },
+    {
+     "q": "Я делал много ошибок из-за перегрузки в работе",
+     "options": [
+      {"text": "Никогда", "scale": "excessive_demands", "points": 0},
+      {"text": "Редко", "scale": "excessive_demands", "points": 1},
+      {"text": "Иногда", "scale": "excessive_demands", "points": 2},
+      {"text": "Часто", "scale": "excessive_demands", "points": 3},
+      {"text": "Очень часто", "scale": "excessive_demands", "points": 4}
+     ]
+    },
+    {
+     "q": "У меня было недостаточно времени, чтобы выполнить обычные повседневные задачи",
+     "options": [
+      {"text": "Никогда", "scale": "work_overload", "points": 0},
+      {"text": "Редко", "scale": "work_overload", "points": 1},
+      {"text": "Иногда", "scale": "work_overload", "points": 2},
+      {"text": "Часто", "scale": "work_overload", "points": 3},
+      {"text": "Очень часто", "scale": "work_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Я должен был выполнять работу, которая казалась мне бессмысленной",
+     "options": [
+      {"text": "Никогда", "scale": "work_discontent", "points": 0},
+      {"text": "Редко", "scale": "work_discontent", "points": 1},
+      {"text": "Иногда", "scale": "work_discontent", "points": 2},
+      {"text": "Часто", "scale": "work_discontent", "points": 3},
+      {"text": "Очень часто", "scale": "work_discontent", "points": 4}
+     ]
+    },
+    {
+     "q": "Существовали разногласия во мнениях между мной и окружающими, которые приводили к напряженности",
+     "options": [
+      {"text": "Никогда", "scale": "social_tensions", "points": 0},
+      {"text": "Редко", "scale": "social_tensions", "points": 1},
+      {"text": "Иногда", "scale": "social_tensions", "points": 2},
+      {"text": "Часто", "scale": "social_tensions", "points": 3},
+      {"text": "Очень часто", "scale": "social_tensions", "points": 4}
+     ]
+    },
+    {
+     "q": "Я выполнял работу, в которой нес большую ответственность за других людей",
+     "options": [
+      {"text": "Никогда", "scale": "social_overload", "points": 0},
+      {"text": "Редко", "scale": "social_overload", "points": 1},
+      {"text": "Иногда", "scale": "social_overload", "points": 2},
+      {"text": "Часто", "scale": "social_overload", "points": 3},
+      {"text": "Очень часто", "scale": "social_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Ситуации, в которых я должен был прилагать усилия, чтобы завоевать доверие окружающих",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Испытывал опасения, что случится что-то неприятное",
+     "options": [
+      {"text": "Никогда", "scale": "chronic_worrying", "points": 0},
+      {"text": "Редко", "scale": "chronic_worrying", "points": 1},
+      {"text": "Иногда", "scale": "chronic_worrying", "points": 2},
+      {"text": "Часто", "scale": "chronic_worrying", "points": 3},
+      {"text": "Очень часто", "scale": "chronic_worrying", "points": 4}
+     ]
+    },
+    {
+     "q": "Было мало интересных для меня задач, которые наполнили бы мой день",
+     "options": [
+      {"text": "Никогда", "scale": "work_discontent", "points": 0},
+      {"text": "Редко", "scale": "work_discontent", "points": 1},
+      {"text": "Иногда", "scale": "work_discontent", "points": 2},
+      {"text": "Часто", "scale": "work_discontent", "points": 3},
+      {"text": "Очень часто", "scale": "work_discontent", "points": 4}
+     ]
+    },
+    {
+     "q": "Я слишком долго был в одиночестве",
+     "options": [
+      {"text": "Никогда", "scale": "social_isolation", "points": 0},
+      {"text": "Редко", "scale": "social_isolation", "points": 1},
+      {"text": "Иногда", "scale": "social_isolation", "points": 2},
+      {"text": "Часто", "scale": "social_isolation", "points": 3},
+      {"text": "Очень часто", "scale": "social_isolation", "points": 4}
+     ]
+    },
+    {
+     "q": "Ситуации, в которых я должен был работать над хорошими отношениями с другими людьми",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Я выполнял работу, которая мне не нравилась",
+     "options": [
+      {"text": "Никогда", "scale": "work_discontent", "points": 0},
+      {"text": "Редко", "scale": "work_discontent", "points": 1},
+      {"text": "Иногда", "scale": "work_discontent", "points": 2},
+      {"text": "Часто", "scale": "work_discontent", "points": 3},
+      {"text": "Очень часто", "scale": "work_discontent", "points": 4}
+     ]
+    },
+    {
+     "q": "Моя работа должна была быть критически оценена",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Я находился в ссоре с другими людьми, потому что они хотели несколько другого, нежели я",
+     "options": [
+      {"text": "Никогда", "scale": "social_tensions", "points": 0},
+      {"text": "Редко", "scale": "social_tensions", "points": 1},
+      {"text": "Иногда", "scale": "social_tensions", "points": 2},
+      {"text": "Часто", "scale": "social_tensions", "points": 3},
+      {"text": "Очень часто", "scale": "social_tensions", "points": 4}
+     ]
+    },
+    {
+     "q": "Я не мог справиться с тревожными мыслями",
+     "options": [
+      {"text": "Никогда", "scale": "chronic_worrying", "points": 0},
+      {"text": "Редко", "scale": "chronic_worrying", "points": 1},
+      {"text": "Иногда", "scale": "chronic_worrying", "points": 2},
+      {"text": "Часто", "scale": "chronic_worrying", "points": 3},
+      {"text": "Очень часто", "scale": "chronic_worrying", "points": 4}
+     ]
+    },
+    {
+     "q": "У меня был слишком плотный график работы, встреч.",
+     "options": [
+      {"text": "Никогда", "scale": "work_overload", "points": 0},
+      {"text": "Редко", "scale": "work_overload", "points": 1},
+      {"text": "Иногда", "scale": "work_overload", "points": 2},
+      {"text": "Часто", "scale": "work_overload", "points": 3},
+      {"text": "Очень часто", "scale": "work_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Я понапрасну пытался выполнять работу очень хорошо, чтобы получить признание",
+     "options": [
+      {"text": "Никогда", "scale": "lack_of_recognition", "points": 0},
+      {"text": "Редко", "scale": "lack_of_recognition", "points": 1},
+      {"text": "Иногда", "scale": "lack_of_recognition", "points": 2},
+      {"text": "Часто", "scale": "lack_of_recognition", "points": 3},
+      {"text": "Очень часто", "scale": "lack_of_recognition", "points": 4}
+     ]
+    },
+    {
+     "q": "Я слишком много заботился о решении проблем других людей",
+     "options": [
+      {"text": "Никогда", "scale": "social_overload", "points": 0},
+      {"text": "Редко", "scale": "social_overload", "points": 1},
+      {"text": "Иногда", "scale": "social_overload", "points": 2},
+      {"text": "Часто", "scale": "social_overload", "points": 3},
+      {"text": "Очень часто", "scale": "social_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Я не был способен выполнить свою работу удовлетворительно, хотя старался изо всех сил",
+     "options": [
+      {"text": "Никогда", "scale": "excessive_demands", "points": 0},
+      {"text": "Редко", "scale": "excessive_demands", "points": 1},
+      {"text": "Иногда", "scale": "excessive_demands", "points": 2},
+      {"text": "Часто", "scale": "excessive_demands", "points": 3},
+      {"text": "Очень часто", "scale": "excessive_demands", "points": 4}
+     ]
+    },
+    {
+     "q": "Были времена, когда не хватало задач, которые имели бы для меня смысл",
+     "options": [
+      {"text": "Никогда", "scale": "work_discontent", "points": 0},
+      {"text": "Редко", "scale": "work_discontent", "points": 1},
+      {"text": "Иногда", "scale": "work_discontent", "points": 2},
+      {"text": "Часто", "scale": "work_discontent", "points": 3},
+      {"text": "Очень часто", "scale": "work_discontent", "points": 4}
+     ]
+    },
+    {
+     "q": "Я должен был выполнять работу так, чтобы не разочаровать других",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Контактировал с людьми, на которых я должен был произвести хорошее впечатление",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Я не отвечал требованиям, предъявляемым ко мне при моей работе",
+     "options": [
+      {"text": "Никогда", "scale": "excessive_demands", "points": 0},
+      {"text": "Редко", "scale": "excessive_demands", "points": 1},
+      {"text": "Иногда", "scale": "excessive_demands", "points": 2},
+      {"text": "Часто", "scale": "excessive_demands", "points": 3},
+      {"text": "Очень часто", "scale": "excessive_demands", "points": 4}
+     ]
+    },
+    {
+     "q": "Были времена, когда было ощущение чрезмерной озабоченности",
+     "options": [
+      {"text": "Никогда", "scale": "chronic_worrying", "points": 0},
+      {"text": "Редко", "scale": "chronic_worrying", "points": 1},
+      {"text": "Иногда", "scale": "chronic_worrying", "points": 2},
+      {"text": "Часто", "scale": "chronic_worrying", "points": 3},
+      {"text": "Очень часто", "scale": "chronic_worrying", "points": 4}
+     ]
+    },
+    {
+     "q": "Я ссорился с другими людьми, потому что вел себя не так, как они ожидали от меня",
+     "options": [
+      {"text": "Никогда", "scale": "social_tensions", "points": 0},
+      {"text": "Редко", "scale": "social_tensions", "points": 1},
+      {"text": "Иногда", "scale": "social_tensions", "points": 2},
+      {"text": "Часто", "scale": "social_tensions", "points": 3},
+      {"text": "Очень часто", "scale": "social_tensions", "points": 4}
+     ]
+    },
+    {
+     "q": "Я должен был работать в режиме нехватки времени",
+     "options": [
+      {"text": "Никогда", "scale": "work_overload", "points": 0},
+      {"text": "Редко", "scale": "work_overload", "points": 1},
+      {"text": "Иногда", "scale": "work_overload", "points": 2},
+      {"text": "Часто", "scale": "work_overload", "points": 3},
+      {"text": "Очень часто", "scale": "work_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Я был занят проблемами других",
+     "options": [
+      {"text": "Никогда", "scale": "social_overload", "points": 0},
+      {"text": "Редко", "scale": "social_overload", "points": 1},
+      {"text": "Иногда", "scale": "social_overload", "points": 2},
+      {"text": "Часто", "scale": "social_overload", "points": 3},
+      {"text": "Очень часто", "scale": "social_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Времена, когда у меня не было возможности просто поговорить с другими людьми",
+     "options": [
+      {"text": "Никогда", "scale": "social_isolation", "points": 0},
+      {"text": "Редко", "scale": "social_isolation", "points": 1},
+      {"text": "Иногда", "scale": "social_isolation", "points": 2},
+      {"text": "Часто", "scale": "social_isolation", "points": 3},
+      {"text": "Очень часто", "scale": "social_isolation", "points": 4}
+     ]
+    },
+    {
+     "q": "Ситуации, в которых лишь от меня зависело, насколько успешным будет контакт с другим человеком",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Моя работа не была оценена, несмотря на то, что я делал все возможное",
+     "options": [
+      {"text": "Никогда", "scale": "lack_of_recognition", "points": 0},
+      {"text": "Редко", "scale": "lack_of_recognition", "points": 1},
+      {"text": "Иногда", "scale": "lack_of_recognition", "points": 2},
+      {"text": "Часто", "scale": "lack_of_recognition", "points": 3},
+      {"text": "Очень часто", "scale": "lack_of_recognition", "points": 4}
+     ]
+    },
+    {
+     "q": "Я должен был выполнять работу так, чтобы доказать свои возможности",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Я конфликтовал с окружающими, потому что они слишком часто вмешивались в мои дела",
+     "options": [
+      {"text": "Никогда", "scale": "social_tensions", "points": 0},
+      {"text": "Редко", "scale": "social_tensions", "points": 1},
+      {"text": "Иногда", "scale": "social_tensions", "points": 2},
+      {"text": "Часто", "scale": "social_tensions", "points": 3},
+      {"text": "Очень часто", "scale": "social_tensions", "points": 4}
+     ]
+    },
+    {
+     "q": "Были времена, когда я был в изоляции (не имел возможности общаться с людьми)",
+     "options": [
+      {"text": "Никогда", "scale": "social_isolation", "points": 0},
+      {"text": "Редко", "scale": "social_isolation", "points": 1},
+      {"text": "Иногда", "scale": "social_isolation", "points": 2},
+      {"text": "Часто", "scale": "social_isolation", "points": 3},
+      {"text": "Очень часто", "scale": "social_isolation", "points": 4}
+     ]
+    },
+    {
+     "q": "Ситуации, когда я не достигал того результата, который от меня ожидали",
+     "options": [
+      {"text": "Никогда", "scale": "excessive_demands", "points": 0},
+      {"text": "Редко", "scale": "excessive_demands", "points": 1},
+      {"text": "Иногда", "scale": "excessive_demands", "points": 2},
+      {"text": "Часто", "scale": "excessive_demands", "points": 3},
+      {"text": "Очень часто", "scale": "excessive_demands", "points": 4}
+     ]
+    },
+    {
+     "q": "Были времена, когда я был чересчур взволнован и не мог справиться с этим состоянием",
+     "options": [
+      {"text": "Никогда", "scale": "chronic_worrying", "points": 0},
+      {"text": "Редко", "scale": "chronic_worrying", "points": 1},
+      {"text": "Иногда", "scale": "chronic_worrying", "points": 2},
+      {"text": "Часто", "scale": "chronic_worrying", "points": 3},
+      {"text": "Очень часто", "scale": "chronic_worrying", "points": 4}
+     ]
+    },
+    {
+     "q": "Я должен был выполнять обязанности, которую внутренне отвергал",
+     "options": [
+      {"text": "Никогда", "scale": "work_discontent", "points": 0},
+      {"text": "Редко", "scale": "work_discontent", "points": 1},
+      {"text": "Иногда", "scale": "work_discontent", "points": 2},
+      {"text": "Часто", "scale": "work_discontent", "points": 3},
+      {"text": "Очень часто", "scale": "work_discontent", "points": 4}
+     ]
+    },
+    {
+     "q": "Времена, когда я имел слишком много обязанностей",
+     "options": [
+      {"text": "Никогда", "scale": "work_overload", "points": 0},
+      {"text": "Редко", "scale": "work_overload", "points": 1},
+      {"text": "Иногда", "scale": "work_overload", "points": 2},
+      {"text": "Часто", "scale": "work_overload", "points": 3},
+      {"text": "Очень часто", "scale": "work_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Я постоянно должен был обеспечивать благосостояние других",
+     "options": [
+      {"text": "Никогда", "scale": "social_overload", "points": 0},
+      {"text": "Редко", "scale": "social_overload", "points": 1},
+      {"text": "Иногда", "scale": "social_overload", "points": 2},
+      {"text": "Часто", "scale": "social_overload", "points": 3},
+      {"text": "Очень часто", "scale": "social_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Ситуации, в которых я должен был приложить усилия, чтобы понравиться другим",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Были времена, когда я не делал ничего целесообразного",
+     "options": [
+      {"text": "Никогда", "scale": "work_discontent", "points": 0},
+      {"text": "Редко", "scale": "work_discontent", "points": 1},
+      {"text": "Иногда", "scale": "work_discontent", "points": 2},
+      {"text": "Часто", "scale": "work_discontent", "points": 3},
+      {"text": "Очень часто", "scale": "work_discontent", "points": 4}
+     ]
+    },
+    {
+     "q": "Были времена, когда я слишком мало общался с другими людьми",
+     "options": [
+      {"text": "Никогда", "scale": "social_isolation", "points": 0},
+      {"text": "Редко", "scale": "social_isolation", "points": 1},
+      {"text": "Иногда", "scale": "social_isolation", "points": 2},
+      {"text": "Часто", "scale": "social_isolation", "points": 3},
+      {"text": "Очень часто", "scale": "social_isolation", "points": 4}
+     ]
+    },
+    {
+     "q": "Я должен был выполнять работу, которая была связана с высокими ожиданиями",
+     "options": [
+      {"text": "Никогда", "scale": "performance_pressure", "points": 0},
+      {"text": "Редко", "scale": "performance_pressure", "points": 1},
+      {"text": "Иногда", "scale": "performance_pressure", "points": 2},
+      {"text": "Часто", "scale": "performance_pressure", "points": 3},
+      {"text": "Очень часто", "scale": "performance_pressure", "points": 4}
+     ]
+    },
+    {
+     "q": "Я был перегружен работой",
+     "options": [
+      {"text": "Никогда", "scale": "work_overload", "points": 0},
+      {"text": "Редко", "scale": "work_overload", "points": 1},
+      {"text": "Иногда", "scale": "work_overload", "points": 2},
+      {"text": "Часто", "scale": "work_overload", "points": 3},
+      {"text": "Очень часто", "scale": "work_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "У меня были споры с другими людьми, что приводило к затяжным конфликтам",
+     "options": [
+      {"text": "Никогда", "scale": "social_tensions", "points": 0},
+      {"text": "Редко", "scale": "social_tensions", "points": 1},
+      {"text": "Иногда", "scale": "social_tensions", "points": 2},
+      {"text": "Часто", "scale": "social_tensions", "points": 3},
+      {"text": "Очень часто", "scale": "social_tensions", "points": 4}
+     ]
+    },
+    {
+     "q": "Я был недостаточно вознагражден за мой труд",
+     "options": [
+      {"text": "Никогда", "scale": "lack_of_recognition", "points": 0},
+      {"text": "Редко", "scale": "lack_of_recognition", "points": 1},
+      {"text": "Иногда", "scale": "lack_of_recognition", "points": 2},
+      {"text": "Часто", "scale": "lack_of_recognition", "points": 3},
+      {"text": "Очень часто", "scale": "lack_of_recognition", "points": 4}
+     ]
+    },
+    {
+     "q": "У меня были опасения, что я не справлюсь с поставленными передо мной задачами",
+     "options": [
+      {"text": "Никогда", "scale": "excessive_demands", "points": 0},
+      {"text": "Редко", "scale": "excessive_demands", "points": 1},
+      {"text": "Иногда", "scale": "excessive_demands", "points": 2},
+      {"text": "Часто", "scale": "excessive_demands", "points": 3},
+      {"text": "Очень часто", "scale": "excessive_demands", "points": 4}
+     ]
+    },
+    {
+     "q": "Я должен был выполнять работу, при которой мои способности были мало востребованы",
+     "options": [
+      {"text": "Никогда", "scale": "work_discontent", "points": 0},
+      {"text": "Редко", "scale": "work_discontent", "points": 1},
+      {"text": "Иногда", "scale": "work_discontent", "points": 2},
+      {"text": "Часто", "scale": "work_discontent", "points": 3},
+      {"text": "Очень часто", "scale": "work_discontent", "points": 4}
+     ]
+    },
+    {
+     "q": "Ситуации, в которых благосостояние других зависело от качества выполненной мною работы",
+     "options": [
+      {"text": "Никогда", "scale": "social_overload", "points": 0},
+      {"text": "Редко", "scale": "social_overload", "points": 1},
+      {"text": "Иногда", "scale": "social_overload", "points": 2},
+      {"text": "Часто", "scale": "social_overload", "points": 3},
+      {"text": "Очень часто", "scale": "social_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "У меня было слишком много задач",
+     "options": [
+      {"text": "Никогда", "scale": "work_overload", "points": 0},
+      {"text": "Редко", "scale": "work_overload", "points": 1},
+      {"text": "Иногда", "scale": "work_overload", "points": 2},
+      {"text": "Часто", "scale": "work_overload", "points": 3},
+      {"text": "Очень часто", "scale": "work_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Мне не хватало общения с другими людьми",
+     "options": [
+      {"text": "Никогда", "scale": "social_isolation", "points": 0},
+      {"text": "Редко", "scale": "social_isolation", "points": 1},
+      {"text": "Иногда", "scale": "social_isolation", "points": 2},
+      {"text": "Часто", "scale": "social_isolation", "points": 3},
+      {"text": "Очень часто", "scale": "social_isolation", "points": 4}
+     ]
+    },
+    {
+     "q": "У меня были ненужные ссоры с другими людьми",
+     "options": [
+      {"text": "Никогда", "scale": "social_tensions", "points": 0},
+      {"text": "Редко", "scale": "social_tensions", "points": 1},
+      {"text": "Иногда", "scale": "social_tensions", "points": 2},
+      {"text": "Часто", "scale": "social_tensions", "points": 3},
+      {"text": "Очень часто", "scale": "social_tensions", "points": 4}
+     ]
+    },
+    {
+     "q": "Мне не хватало задач, которые доставляли бы радость",
+     "options": [
+      {"text": "Никогда", "scale": "work_discontent", "points": 0},
+      {"text": "Редко", "scale": "work_discontent", "points": 1},
+      {"text": "Иногда", "scale": "work_discontent", "points": 2},
+      {"text": "Часто", "scale": "work_discontent", "points": 3},
+      {"text": "Очень часто", "scale": "work_discontent", "points": 4}
+     ]
+    },
+    {
+     "q": "Возникало ощущение, что на мне слишком много обязанностей",
+     "options": [
+      {"text": "Никогда", "scale": "work_overload", "points": 0},
+      {"text": "Редко", "scale": "work_overload", "points": 1},
+      {"text": "Иногда", "scale": "work_overload", "points": 2},
+      {"text": "Часто", "scale": "work_overload", "points": 3},
+      {"text": "Очень часто", "scale": "work_overload", "points": 4}
+     ]
+    },
+    {
+     "q": "Несмотря на старания, я не выполнял работу так, как должен был",
+     "options": [
+      {"text": "Никогда", "scale": "excessive_demands", "points": 0},
+      {"text": "Редко", "scale": "excessive_demands", "points": 1},
+      {"text": "Иногда", "scale": "excessive_demands", "points": 2},
+      {"text": "Часто", "scale": "excessive_demands", "points": 3},
+      {"text": "Очень часто", "scale": "excessive_demands", "points": 4}
+     ]
+    },
+    {
+     "q": "Мне не хватало друзей, с которыми можно было бы интересно провести время",
+     "options": [
+      {"text": "Никогда", "scale": "social_isolation", "points": 0},
+      {"text": "Редко", "scale": "social_isolation", "points": 1},
+      {"text": "Иногда", "scale": "social_isolation", "points": 2},
+      {"text": "Часто", "scale": "social_isolation", "points": 3},
+      {"text": "Очень часто", "scale": "social_isolation", "points": 4}
+     ]
+    },
+    {
+     "q": "Времена, когда меня тяготила ответственность за других",
+     "options": [
+      {"text": "Никогда", "scale": "social_overload", "points": 0},
+      {"text": "Редко", "scale": "social_overload", "points": 1},
+      {"text": "Иногда", "scale": "social_overload", "points": 2},
+      {"text": "Часто", "scale": "social_overload", "points": 3},
+      {"text": "Очень часто", "scale": "social_overload", "points": 4}
+     ]
+    }
+   ]
   }
  ]
 }

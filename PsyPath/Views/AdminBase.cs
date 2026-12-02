@@ -68,6 +68,63 @@ public abstract class AdminBase : BasePage
     }
 
     CancellationTokenSource? retry;
+    CancellationTokenSource? statistics;
+    CapybaraLoader? loader;
+    bool visible;
+
+    protected bool StatisticsLoading => statistics != null;
+
+    protected override void OnAppearing()
+    {
+        visible = true;
+        base.OnAppearing();
+    }
+
+    protected async Task LoadStatistics(Func<CancellationToken, Task> load)
+    {
+        if (!visible || statistics != null) return;
+        using var operation = new CancellationTokenSource();
+        statistics = operation;
+        using var delay = CancellationTokenSource.CreateLinkedTokenSource(operation.Token);
+        _ = ShowLoader(delay.Token);
+        try { await load(operation.Token); }
+        catch (OperationCanceledException) when (operation.IsCancellationRequested) { }
+        finally
+        {
+            delay.Cancel();
+            if (statistics == operation)
+            {
+                statistics = null;
+                HideLoader();
+            }
+        }
+    }
+
+    async Task ShowLoader(CancellationToken cancel)
+    {
+        try { await Task.Delay(150, cancel); }
+        catch (OperationCanceledException) { return; }
+        if (cancel.IsCancellationRequested) return;
+        loader = new CapybaraLoader();
+        UpdateBottomInset();
+        Root.Children.Add(loader);
+        loader.Start();
+        SemanticScreenReader.Default.Announce("Загрузка статистики");
+    }
+
+    void HideLoader()
+    {
+        if (loader == null) return;
+        loader.Stop();
+        Root.Children.Remove(loader);
+        loader = null;
+    }
+
+    protected override void UpdateBottomInset()
+    {
+        base.UpdateBottomInset();
+        if (loader != null) loader.Margin = new Thickness(0, 0, 0, 12 + BottomInset);
+    }
 
     protected void RetryOffline(ApiResult result, Func<Task> reload)
     {
@@ -80,7 +137,7 @@ public abstract class AdminBase : BasePage
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(20), cancel);
-                if (Api.User?.IsAdmin == true && Window != null) await reload();
+                if (visible && Api.User?.IsAdmin == true && Window != null) await reload();
             }
             catch (OperationCanceledException) { }
         }
@@ -88,7 +145,11 @@ public abstract class AdminBase : BasePage
 
     protected override void OnDisappearing()
     {
+        visible = false;
         retry?.Cancel();
+        statistics?.Cancel();
+        statistics = null;
+        HideLoader();
         base.OnDisappearing();
     }
 
