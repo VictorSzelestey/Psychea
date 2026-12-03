@@ -12,7 +12,7 @@ public class QuizRun(int id, Questionnaire quiz)
     public Questionnaire Quiz { get; } = quiz;
     public int MessageId { get; set; }
     public List<int> Answers { get; } = new();
-    // порядок вариантов перемешан один раз на вопрос, чтобы «назад» показывал тот же экран
+    // сохраняем порядок вариантов, чтобы «назад» показывал тот же экран
     readonly Dictionary<int, List<int>> orders = new();
 
     public int Index => Answers.Count;
@@ -23,7 +23,10 @@ public class QuizRun(int id, Questionnaire quiz)
     List<int> Order(int question)
     {
         if (!orders.TryGetValue(question, out var o))
-            orders[question] = o = Game.Shuffle(Enumerable.Range(0, Quiz.Questions[question].Options.Count));
+        {
+            var indices = Enumerable.Range(0, Quiz.Questions[question].Options.Count);
+            orders[question] = o = Quiz.OrderedOptions ? indices.ToList() : Game.Shuffle(indices);
+        }
         return o;
     }
 

@@ -20,17 +20,6 @@ public static class Islands
         new(4, "Астрал", "astral", Array.Empty<int>(), "astral", new Rect(0.4, 0.01, 0.44, 0.233), "gold", Soon: true)
     };
 
-    // Лодка у берега последнего открытого острова.
-    public static Rect Boat
-    {
-        get
-        {
-            var shore = All.Last(IsOpen).Box;
-            return new Rect(shore.X < 0.3 ? shore.X + shore.Width : shore.X - 0.19,
-                shore.Y + 0.10, 0.19, 0.12);
-        }
-    }
-
     // остров, на котором сейчас игрок; null — карта. Не сохраняется: приложение открывается на карте
     public static Island? Active { get; private set; }
 
@@ -89,7 +78,7 @@ public static class Islands
 
     public static Theme MapTheme => Themes.All.FirstOrDefault(t => t.Id == AppState.P.Theme && t.Island == 0) ?? Themes.Find("rose");
 
-    // тема на экране: на острове — его, на карте — выбранная в магазине
+    // Тема меню: на острове — его, в архипелаге — выбранная в магазине. У карты своя палитра.
     public static Theme CurrentTheme => Active != null ? ThemeOf(Active) : MapTheme;
 
     // тема острова доступна в магазине, когда остров открыт; остальные темы — по цене

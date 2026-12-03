@@ -6,25 +6,39 @@ namespace PsyPath.UI;
 public class Btn : ContentView
 {
     readonly Border top;
-    readonly Lifted g;
+    readonly Lifted? flat;
+    readonly MenuButton? button;
     readonly Label label;
     bool enabled = true;
 
     public event EventHandler? Clicked;
 
-    public Btn(string text, Color fill, Color? textColor = null, double size = 16)
+    public Btn(string text, Color fill, Color? textColor = null, double size = 16, bool raised = true)
+        : this(text, fill, textColor, size, raised, Lifted.Below, new Thickness(13), 0)
+    {
+    }
+
+    internal Btn(string text, Color fill, Color? textColor, double size, bool raised,
+        Thickness outer, Thickness inner, double minHeight)
     {
         label = Ui.Text(text, size, textColor ?? Pal.Ink, true, TextAlignment.Center);
         label.VerticalTextAlignment = TextAlignment.Center;
 
         top = Ui.Card(label, fill, 13, 24);
+        top.Padding = inner;
         top.StrokeThickness = 0;
 
-        g = new Lifted(top, 24);
-        Content = g;
+        if (raised)
+        {
+            button = new MenuButton(top, text, Click, Pal.Violet, 24, minHeight, raised: true, padding: outer);
+            Content = button;
+            return;
+        }
 
+        flat = new Lifted(top, 24);
+        Content = flat;
         var tap = new TapGestureRecognizer();
-        tap.Tapped += async (s, e) =>
+        tap.Tapped += async (_, _) =>
         {
             if (!enabled) return;
             Sound.Play("tap");
@@ -32,13 +46,24 @@ public class Btn : ContentView
             await top.Zoom(1, 60, Easing.CubicOut);
             Clicked?.Invoke(this, EventArgs.Empty);
         };
-        g.GestureRecognizers.Add(tap);
+        flat.GestureRecognizers.Add(tap);
+    }
+
+    void Click()
+    {
+        if (!enabled) return;
+        Sound.Play("tap");
+        Clicked?.Invoke(this, EventArgs.Empty);
     }
 
     public string Text
     {
         get => label.Text;
-        set => label.Text = value;
+        set
+        {
+            label.Text = value;
+            button?.SetDescription(value);
+        }
     }
 
     public bool Enabled
@@ -47,8 +72,9 @@ public class Btn : ContentView
         set
         {
             enabled = value;
+            IsEnabled = value;
             top.Opacity = value ? 1 : 0.45;
-            g.Shade.Opacity = top.Opacity;
+            if (flat != null) flat.Shade.Opacity = top.Opacity;
         }
     }
 
@@ -57,6 +83,15 @@ public class Btn : ContentView
         top.BackgroundColor = fill;
         if (textColor != null) label.TextColor = textColor;
     }
+
+    internal void SetStroke(Color color, double width = 2)
+    {
+        top.Stroke = new SolidColorBrush(color);
+        top.StrokeThickness = width;
+    }
+
+    internal void SetDescription(string description) => button?.SetDescription(description);
+    internal void SetHint(string hint) => button?.SetHint(hint);
 }
 
 public class Bar : Border
@@ -699,14 +734,14 @@ public abstract class BasePage : ContentPage
     bool? landscape;
     bool navigating;
 
-    protected virtual bool UsesMapTheme => false;
+    protected virtual bool UsesRaisedButtons => true;
+    protected virtual Color PageBackground => Pal.Bg;
     protected virtual View CreateBackdrop() => new Backdrop();
 
     void ApplyPageTheme()
     {
-        var theme = UsesMapTheme || Islands.Active != null ? Islands.CurrentTheme : Themes.Find("rose");
-        Pal.Apply(theme);
-        BackgroundColor = Pal.Bg;
+        Pal.Apply(Islands.CurrentTheme);
+        BackgroundColor = PageBackground;
     }
 
     protected BasePage(bool hideTabs)
@@ -732,19 +767,22 @@ public abstract class BasePage : ContentPage
         Root.Children.Add(body);
         if (mapTabs != null) mapTabs.SizeChanged -= OnMapTabsSizeChanged;
         mapTabs = null;
-        tabContent = null;
+        tabContent = isTab ? scrollContent : null;
+        if (tabContent != null) tabContentPadding = tabContent.Padding;
         MapTabsClearance = 0;
-        if (isTab && Shell.Current is AppShell { UsesMapTabs: true } shell)
-        {
-            Shell.SetTabBarIsVisible(this, false);
-            mapTabs = shell.MapTabs(this);
-            mapTabs.VerticalOptions = LayoutOptions.End;
-            mapTabs.SizeChanged += OnMapTabsSizeChanged;
-            tabContent = scrollContent;
-            if (tabContent != null) tabContentPadding = tabContent.Padding;
-            Root.Children.Add(mapTabs);
-        }
         Content = Root;
+        if (Window != null) EnsureMapTabs();
+        UpdateBottomInset();
+    }
+
+    void EnsureMapTabs()
+    {
+        if (!isTab || mapTabs != null || body == null || Shell.Current is not AppShell shell) return;
+        Shell.SetTabBarIsVisible(this, false);
+        mapTabs = shell.MapTabs(this);
+        mapTabs.VerticalOptions = LayoutOptions.End;
+        mapTabs.SizeChanged += OnMapTabsSizeChanged;
+        Root.Children.Insert(2, mapTabs);
         UpdateBottomInset();
     }
 
@@ -802,17 +840,11 @@ public abstract class BasePage : ContentPage
     {
         base.OnAppearing();
         ApplyPageTheme();
-        if (Shell.Current is { } shell)
-        {
-            Shell.SetTabBarBackgroundColor(shell, Pal.Paper);
-            Shell.SetTabBarForegroundColor(shell, Pal.Violet);
-            Shell.SetTabBarTitleColor(shell, Pal.Violet);
-            Shell.SetTabBarUnselectedColor(shell, Pal.Ink2);
-        }
         CrashLog.Write("Page", GetType().Name);
         Music.Enter(MusicZone);
         navigating = false;
         Refresh();
+        EnsureMapTabs();
         _ = PlayEnter();
     }
 
@@ -895,7 +927,7 @@ public abstract class BasePage : ContentPage
         box.Children.Add(Ui.Mood(mood, 120));
         box.Children.Add(Ui.Text(title, 18, Pal.Ink, true, TextAlignment.Center));
         box.Children.Add(Ui.Text(text, 14, Pal.Ink, false, TextAlignment.Center));
-        var ok = new Btn(button, Pal.Violet, Pal.OnAccent, 15);
+        var ok = new Btn(button, Pal.Violet, Pal.OnAccent, 15, raised: UsesRaisedButtons);
         ok.Clicked += (s, e) => done.TrySetResult();
         box.Children.Add(ok);
 
@@ -904,7 +936,7 @@ public abstract class BasePage : ContentPage
         card.MaximumWidthRequest = 430;
         card.VerticalOptions = LayoutOptions.Center;
 
-        var dim = new Grid { BackgroundColor = Colors.Black.WithAlpha(0.45f), Opacity = 0 };
+        var dim = new Grid { BackgroundColor = Pal.Surface(Colors.Black, .45f), Opacity = 0 };
         // нажатия не проходят к экрану под затемнением
         dim.GestureRecognizers.Add(new TapGestureRecognizer());
         dim.Children.Add(card);

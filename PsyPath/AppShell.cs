@@ -15,39 +15,40 @@ public class AppShell : Shell
     };
 
     readonly TabBar tabs = new();
-    internal bool UsesMapTabs { get; } = Services.Islands.Active == null;
 
     // tab — какая вкладка открыта сразу (после смены размера текста — профиль)
-    public AppShell(int tab = 0)
+    public AppShell(int tab = 0, bool showIslandLessons = false)
     {
         // фон, пока первая вкладка ещё не нарисована: без него на долю секунды виден чёрный
-        BackgroundColor = Pal.Bg;
+        BackgroundColor = tab == 0 && Services.Islands.Active == null ? MapPalette.SeaWater : Services.Islands.CurrentTheme.Bg;
         Shell.SetNavBarIsVisible(this, false);
-        Shell.SetTabBarBackgroundColor(this, Pal.Paper);
-        Shell.SetTabBarForegroundColor(this, Pal.Violet);
-        Shell.SetTabBarTitleColor(this, Pal.Violet);
-        Shell.SetTabBarUnselectedColor(this, Pal.Ink2);
-
-        if (UsesMapTabs) Shell.SetTabBarIsVisible(this, false);
+        Shell.SetTabBarIsVisible(this, false);
         foreach (var (title, icon, page) in Destinations)
-            tabs.Items.Add(MakeTab(title, icon, page));
+            tabs.Items.Add(MakeTab(title, icon, page, showIslandLessons));
         Items.Add(tabs);
         if (tab > 0 && tab < tabs.Items.Count) tabs.CurrentItem = tabs.Items[tab];
     }
 
-    internal View MapTabs(Page page) => new MapTabBar(Destinations, page.GetType(), new MapPalette(Services.Islands.MapTheme), index =>
+    internal View MapTabs(Page page)
     {
-        if (tabs.CurrentItem != tabs.Items[index])
-            ((IShellItemController)tabs).ProposeSection(tabs.Items[index], true);
-    });
+        bool sea = page is PathPage && Services.Islands.Active == null;
+        var palette = sea ? MapPalette.Sea : new MapPalette(Services.Islands.CurrentTheme);
+        return new MapTabBar(Destinations, page.GetType(), palette, sea, index =>
+        {
+            if (tabs.CurrentItem != tabs.Items[index])
+                ((IShellItemController)tabs).ProposeSection(tabs.Items[index], true);
+        });
+    }
 
-    static ShellContent MakeTab(string title, string icon, Type pageType)
+    static ShellContent MakeTab(string title, string icon, Type pageType, bool showIslandLessons)
     {
         return new ShellContent
         {
             Title = title,
             Icon = icon,
-            ContentTemplate = new DataTemplate(pageType)
+            ContentTemplate = pageType == typeof(PathPage)
+                ? new DataTemplate(() => new PathPage(showIslandLessons))
+                : new DataTemplate(pageType)
         };
     }
 }

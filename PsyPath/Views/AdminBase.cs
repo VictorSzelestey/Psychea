@@ -123,7 +123,7 @@ public abstract class AdminBase : BasePage
     protected override void UpdateBottomInset()
     {
         base.UpdateBottomInset();
-        if (loader != null) loader.Margin = new Thickness(0, 0, 0, 12 + BottomInset);
+        if (loader != null) loader.Margin = new Thickness(0, 0, 0, (12 + BottomInset) * 1.15);
     }
 
     protected void RetryOffline(ApiResult result, Func<Task> reload)

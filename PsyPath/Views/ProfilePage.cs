@@ -132,8 +132,7 @@ public class ProfilePage : DataPage
         if (!string.IsNullOrEmpty(p.Role))
             lvBox.Children.Add(Ui.Text(RoleTitle(p.Role), 12, Pal.Ink2, true, TextAlignment.Center));
         lvBox.Children.Add(Ui.Text($"РЕЙТИНГ {(int)p.Rating}", 13, Pal.Ink2, true, TextAlignment.Center));
-        double span = Math.Max(1, lv.RatingTo - lv.RatingFrom + 1);
-        lvBox.Children.Add(new Bar(Pal.Violet) { Value = (p.Rating - lv.RatingFrom) / span });
+        lvBox.Children.Add(new Bar(Pal.Violet) { Value = AppState.LevelProgress });
         lvBox.Children.Add(Ui.Text(lv.About, 12, Pal.Ink, false, TextAlignment.Center));
         stack.Children.Add(Ui.Box(lvBox, Pal.Paper, 14));
 

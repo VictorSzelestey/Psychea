@@ -603,7 +603,7 @@ public sealed class DungeonPage : ContentPage
 
     static Border Panel(View content, Thickness padding) => new()
     {
-        Content = content, Padding = padding, BackgroundColor = Surface.WithAlpha(0.96f),
+        Content = content, Padding = padding, BackgroundColor = Pal.Surface(Surface, .96f),
         Stroke = new SolidColorBrush(Outline), StrokeThickness = 1,
         StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) }
     };

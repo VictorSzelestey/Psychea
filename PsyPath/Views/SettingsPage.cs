@@ -97,7 +97,7 @@ public class SettingsPage : AdminBase
             Form.Hint("Без анимаций экраны сменяются сразу, ничего не прыгает и не качается."));
         var appearance = new VerticalStackLayout { Spacing = 8 };
         var mapTheme = Islands.MapTheme;
-        appearance.Children.Add(Ui.Text("Тема главной · " + mapTheme.Name, 13));
+        appearance.Children.Add(Ui.Text("Тема меню · " + mapTheme.Name, 13));
         if (mapTheme.Id != "rose")
             appearance.Children.Add(Form.Link("Вернуть розовую тему", Pal.TealInk, async () =>
             {

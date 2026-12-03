@@ -210,9 +210,11 @@ public static class AppState
     // 1 -> 100, 2 -> 300 ... 5 -> 900
     public static int QuestionRating(int d) => d * 200 - 100;
 
+    const int MaxLevel = 5;
+
     public static int LevelOf(double rating)
     {
-        if (rating >= 800) return 5;
+        if (rating >= 800) return MaxLevel;
         if (rating >= 600) return 4;
         if (rating >= 400) return 3;
         if (rating >= 200) return 2;
@@ -220,6 +222,18 @@ public static class AppState
     }
 
     public static int Level => LevelOf(P.Rating);
+
+    public static double LevelProgress
+    {
+        get
+        {
+            int level = Level;
+            if (level == MaxLevel) return 1;
+            int start = LevelInfoOf(level).RatingFrom;
+            int next = LevelInfoOf(level + 1).RatingFrom;
+            return Math.Clamp((P.Rating - start) / Math.Max(1.0, next - start), 0, 1);
+        }
+    }
 
     public static LevelInfo LevelInfoOf(int level)
     {

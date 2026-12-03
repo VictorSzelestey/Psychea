@@ -50,6 +50,8 @@ public static class Pal
     // пейзаж острова на фоне (Theme.Scene)
     public static string? Scene { get; private set; }
 
+    public static Color Surface(Color color, float alpha) => color.WithAlpha(Math.Clamp(alpha + .05f, 0f, 1f));
+
     public static Color Cycle(int i)
     {
         Color[] cycle = { Violet, Orange, Teal, Red, Cyan, Green };

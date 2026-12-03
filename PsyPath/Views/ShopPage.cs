@@ -269,9 +269,9 @@ public class ShopPage : AdminBase
         // тема острова: открыта вместе с ним, до этого — замок вместо цены
         bool closed = !Islands.ThemeOpen(theme);
         bool owned = !closed && Crystals.Owns(theme.Id, theme.Price);
-        bool current = Islands.MapTheme.Id == theme.Id;
+        bool current = Islands.CurrentTheme.Id == theme.Id;
 
-        // образец цветов, которые тема применит на карте
+        // Образец цветов фона, поверхностей и кнопок меню.
         var palette = new MapPalette(theme);
         var swatch = new HorizontalStackLayout { Spacing = -6, VerticalOptions = LayoutOptions.Center };
         foreach (var c in new[] { theme.Bg, palette.Surface, palette.Primary, palette.ProgressEnd })
@@ -331,7 +331,8 @@ public class ShopPage : AdminBase
                 return;
             }
             if (!owned && !await Purchase(this, $"тему «{theme.Name}»", theme.Id, theme.Price, "Она сразу включится.")) return;
-            Crystals.UseTheme(theme);
+            if (island != null) Islands.Enter(island);
+            else Crystals.UseTheme(theme);
             Sound.Play("ok");
             // новые цвета нужны всем экранам — пересобираем вкладки, как после смены размера текста
             await SwitchRoot(new AppShell());

@@ -1,7 +1,7 @@
 namespace PsyPath.UI;
 
 // дорога острова поверх фона темы: картинка road_<Image>.png (ширина к высоте 1:3), по дороге снизу вверх —
-// остановки (знаки разделов и кружки уроков) на равных расстояниях. Над остановкой открывается одна подсказка
+// остановки с уроками. Подписи разделов привязаны к первой остановке, а у закрытых уроков есть подсказки.
 public class IslandRoad : ContentView
 {
     const double Ratio = 3;
@@ -44,6 +44,7 @@ public class IslandRoad : ContentView
     readonly AbsoluteLayout layer = new();
     readonly float[] line;
     readonly List<(View View, double Size)> stops = new();
+    readonly Dictionary<View, View> sectionLabels = new();
     Point[] spots = Array.Empty<Point>();
     double spotsWidth;
     readonly bool compact;
@@ -58,7 +59,7 @@ public class IslandRoad : ContentView
         AbsoluteLayout.SetLayoutFlags(picture, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
         AbsoluteLayout.SetLayoutBounds(picture, new Rect(0, 0, 1, 1));
         // нажатие мимо остановок закрывает подсказку
-        Ui.OnTap(picture, Hide);
+        picture.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(Hide) });
         layer.Children.Add(picture);
         Content = layer;
         SizeChanged += (s, e) =>
@@ -76,11 +77,10 @@ public class IslandRoad : ContentView
         layer.Children.Add(stop);
     }
 
-    public void SetDestination(View destination)
+    public void SetSectionLabel(View firstStop, View label)
     {
-        AbsoluteLayout.SetLayoutFlags(destination, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.PositionProportional);
-        AbsoluteLayout.SetLayoutBounds(destination, new Rect(line[0], 0.028, 196, 48));
-        layer.Children.Add(destination);
+        sectionLabels.Add(firstStop, label);
+        layer.Children.Add(label);
     }
 
     public bool IsOpen(View stop) => bubble is { } b && stops[b.Stop].View == stop;
@@ -118,22 +118,93 @@ public class IslandRoad : ContentView
             spots = compact ? Pack(stops.Count, w) : Enumerable.Reverse(Spread(stops.Count)).ToArray();
             spotsWidth = w;
         }
+        var occupied = new List<Rect>(stops.Count + sectionLabels.Count);
         for (int i = 0; i < stops.Count; i++)
         {
             var (view, size) = stops[i];
             var p = spots[i];
-            AbsoluteLayout.SetLayoutBounds(view, new Rect(Math.Clamp(p.X * w - size / 2, 0, Math.Max(0, w - size)), p.Y * h - size / 2, size, size));
+            var bounds = new Rect(Math.Clamp(p.X * w - size / 2, 0, Math.Max(0, w - size)), p.Y * h - size / 2, size, size);
+            AbsoluteLayout.SetLayoutBounds(view, bounds);
+            if (sectionLabels.Count > 0) occupied.Add(bounds);
+        }
+        for (int i = 0; i < stops.Count && sectionLabels.Count > 0; i++)
+        {
+            if (!sectionLabels.TryGetValue(stops[i].View, out var label)) continue;
+            var bounds = SectionBounds(occupied[i], occupied, w, h, label);
+            AbsoluteLayout.SetLayoutBounds(label, bounds);
+            occupied.Add(bounds);
         }
         if (bubble is { } b)
         {
             var (_, size) = stops[b.Stop];
             var p = spots[b.Stop];
-            double bw = Math.Min(w - 24, 300);
+            double bw = Math.Min(Math.Max(0, w - 24), 300);
             double bh = b.Bubble.Height > 0 ? b.Bubble.Height : 150;
-            double x = Math.Clamp(p.X * w - bw / 2, 12, w - bw - 12);
+            double x = Math.Clamp(p.X * w - bw / 2, 12, Math.Max(12, w - bw - 12));
             double below = p.Y * h + size * 0.38;
             double y = below + bh > h - 12 ? p.Y * h - size * 0.38 - bh : below;
             AbsoluteLayout.SetLayoutBounds(b.Bubble, new Rect(x, y, bw, AbsoluteLayout.AutoSize));
+        }
+    }
+
+    static Rect SectionBounds(Rect stop, List<Rect> occupied, double width, double height, IView label)
+    {
+        const double gap = 4;
+        double preferredWidth = Math.Min(128, width / 2);
+        double right = stop.Right + gap;
+        double below = stop.Bottom + gap;
+        var heights = new Dictionary<double, double>();
+        var best = Bounds(Math.Clamp(stop.Center.X - preferredWidth / 2, 0, width - preferredWidth), below, preferredWidth);
+        double leastOverlap = Overlap(best);
+
+        foreach (double labelWidth in new[] { preferredWidth, Math.Min(108, preferredWidth), Math.Min(88, preferredWidth), Math.Min(72, preferredWidth) })
+        {
+            double sideWidth = Math.Min(labelWidth, width - right);
+            if (sideWidth >= 64)
+            {
+                double labelHeight = HeightAt(sideWidth);
+                foreach (double y in new[] { stop.Center.Y - labelHeight / 2, stop.Top, stop.Bottom - labelHeight, stop.Center.Y })
+                    if (Try(Bounds(right, y, sideWidth))) return best;
+            }
+
+            // Под кружком сначала пробуем центр, затем ближайшие свободные места по бокам.
+            foreach (double y in new[] { below, below + 12, below + 24 })
+                foreach (double offset in new[] { 0d, -18, 18, -36, 36, -54, 54, -72, 72 })
+                {
+                    double x = Math.Clamp(stop.Center.X - labelWidth / 2 + offset, 0, width - labelWidth);
+                    if (Try(Bounds(x, y, labelWidth))) return best;
+                }
+        }
+        return best;
+
+        double HeightAt(double labelWidth)
+        {
+            if (!heights.TryGetValue(labelWidth, out double measured))
+            {
+                measured = Math.Ceiling(label.Measure(labelWidth, double.PositiveInfinity).Height) + 1;
+                heights.Add(labelWidth, measured);
+            }
+            return measured;
+        }
+
+        Rect Bounds(double x, double y, double labelWidth)
+        {
+            double labelHeight = HeightAt(labelWidth);
+            return new Rect(x, Math.Clamp(y, 0, Math.Max(0, height - labelHeight)), labelWidth, labelHeight);
+        }
+
+        double Overlap(Rect bounds) => occupied.Sum(other =>
+            Math.Max(0, Math.Min(bounds.Right, other.Right) - Math.Max(bounds.Left, other.Left)) *
+            Math.Max(0, Math.Min(bounds.Bottom, other.Bottom) - Math.Max(bounds.Top, other.Top)));
+        bool Try(Rect candidate)
+        {
+            double overlap = Overlap(candidate);
+            if (overlap < leastOverlap)
+            {
+                best = candidate;
+                leastOverlap = overlap;
+            }
+            return overlap == 0;
         }
     }
 

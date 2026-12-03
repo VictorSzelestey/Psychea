@@ -10,6 +10,16 @@ namespace PsyPath.UI;
 
 internal sealed class MapPalette
 {
+    public static readonly Color SeaBubble = Color.FromArgb("#4A2E4F");
+    public static readonly Color SeaWater = Color.FromArgb("#DFB2DC");
+    static readonly Color[] SeaTabs =
+    [
+        Color.FromArgb("#8C3B72"), Color.FromArgb("#EB8A8E"),
+        SeaWater, Color.FromArgb("#F4A9A8")
+    ];
+
+    public static MapPalette Sea { get; } = new();
+
     public Color Ink { get; }
     public Color Muted { get; }
     public Color Primary { get; }
@@ -21,23 +31,34 @@ internal sealed class MapPalette
     public Color Track { get; }
     public Color ProgressEnd { get; }
 
-    public MapPalette(Theme theme)
+    MapPalette()
     {
-        bool rose = theme.Id == "rose";
-        // Светлые темы используют более тёмные оттенки текста поверх розовой воды.
-        Ink = rose ? Color.FromArgb("#241820") : theme.Dark ? theme.Ink : Darken(theme.Ink, .74f);
-        Muted = rose ? Color.FromArgb("#543E4B") : theme.Dark ? theme.Ink2 : Darken(theme.Ink2, .60f);
-        Primary = rose ? Color.FromArgb("#6E235C") : theme.Dark ? theme.Primary : Darken(theme.Primary, .68f);
-        OnWater = rose ? Color.FromArgb("#51203F") : theme.Dark ? theme.Bg : Ink;
-        Surface = rose ? Colors.White : theme.Dark ? theme.Paper : theme.Accent;
-        Glass = Surface.WithAlpha(theme.Dark ? .90f : .25f);
-        Navigation = Surface.WithAlpha(theme.Dark ? .92f : .35f);
-        Outline = rose ? Colors.White.WithAlpha(.50f) : theme.Line.WithAlpha(.85f);
-        Track = Surface.WithAlpha(.80f);
-        ProgressEnd = rose ? Color.FromArgb("#EB8A8E") : theme.Dark ? theme.Link : theme.Primary;
+        Ink = Color.FromArgb("#241820");
+        Muted = Color.FromArgb("#543E4B");
+        Primary = Color.FromArgb("#6E235C");
+        OnWater = Color.FromArgb("#51203F");
+        Surface = Colors.White;
+        Glass = Pal.Surface(Surface, .25f);
+        Navigation = Pal.Surface(Surface, .35f);
+        Outline = Colors.White.WithAlpha(.50f);
+        Track = Pal.Surface(Surface, .80f);
+        ProgressEnd = SeaTabs[1];
     }
 
-    static Color Darken(Color color, float amount) => new(color.Red * amount, color.Green * amount, color.Blue * amount);
+    public MapPalette(Theme theme)
+    {
+        Ink = OnWater = theme.Ink;
+        Muted = theme.Ink2;
+        Primary = theme.Primary;
+        Surface = theme.Paper;
+        Glass = Pal.Surface(Surface, theme.Dark ? .90f : .25f);
+        Navigation = Pal.Surface(Surface, theme.Dark ? .92f : .35f);
+        Outline = theme.Line.WithAlpha(.85f);
+        Track = Pal.Surface(Surface, .80f);
+        ProgressEnd = theme.Link;
+    }
+
+    public (Color Fill, Color Ink) SeaTab(int index) => (SeaTabs[index], index == 0 ? Colors.White : Ink);
 
     public Border Pill(View content, Color? color = null) => new()
     {
@@ -62,6 +83,62 @@ internal static class MapMenu
     }
 }
 
+internal sealed class ProgressRing(Color color, double radius, double progress) : SKCanvasView
+{
+    // Размер задаёт плашка. Холст только рисует контур поверх неё.
+    protected override Size MeasureOverride(double widthConstraint, double heightConstraint) => Size.Zero;
+
+    public static Grid Wrap(Border title, int passed, int total, Color color, double radius)
+    {
+        var host = new Grid();
+        host.Children.Add(title);
+        if (passed > 0 && total > 0)
+            host.Children.Add(new ProgressRing(color, radius, Math.Clamp((double)passed / total, 0, 1))
+            {
+                InputTransparent = true
+            });
+        return host;
+    }
+
+    protected override void OnPaintSurface(SKPaintSurfaceEventArgs e)
+    {
+        if (Width <= 0) return;
+        var canvas = e.Surface.Canvas;
+        canvas.Clear(SKColors.Transparent);
+        var scale = e.Info.Width / (float)Width;
+        using var paint = new SKPaint
+        {
+            Color = new SKColor((byte)(color.Red * 255), (byte)(color.Green * 255), (byte)(color.Blue * 255)),
+            IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.5f * scale, StrokeCap = SKStrokeCap.Round
+        };
+        float left = paint.StrokeWidth / 2, top = left;
+        float right = e.Info.Width - left, bottom = e.Info.Height - top;
+        if (right <= left || bottom <= top) return;
+        float center = (left + right) / 2;
+        float r = Math.Min((float)radius * scale, Math.Min(right - left, bottom - top) / 2);
+        using var outline = new SKPath();
+        outline.MoveTo(center, top);
+        outline.LineTo(right - r, top);
+        outline.ArcTo(new SKRect(right - r * 2, top, right, top + r * 2), -90, 90, false);
+        outline.LineTo(right, bottom - r);
+        outline.ArcTo(new SKRect(right - r * 2, bottom - r * 2, right, bottom), 0, 90, false);
+        outline.LineTo(left + r, bottom);
+        outline.ArcTo(new SKRect(left, bottom - r * 2, left + r * 2, bottom), 90, 90, false);
+        outline.LineTo(left, top + r);
+        outline.ArcTo(new SKRect(left, top, left + r * 2, top + r * 2), 180, 90, false);
+        outline.Close();
+        if (progress >= 1)
+        {
+            canvas.DrawPath(outline, paint);
+            return;
+        }
+        using var measure = new SKPathMeasure(outline);
+        using var segment = new SKPath();
+        if (measure.GetSegment(0, (float)progress * measure.Length, segment, true))
+            canvas.DrawPath(segment, paint);
+    }
+}
+
 // Слои двигаются внутри неподвижной области нажатия с нативной семантикой кнопки.
 internal sealed class MenuButton : Grid
 {
@@ -71,76 +148,92 @@ internal sealed class MenuButton : Grid
 
     public event Action<bool>? HoverChanged;
 
-    public MenuButton(Border face, string name, Action click, Color accent, double radius = 28, double hitHeight = 48)
+    public MenuButton(Border face, string name, Action click, Color accent, double radius = 28, double hitHeight = 48,
+        bool raised = false, Thickness padding = default)
     {
         MinimumHeightRequest = hitHeight;
         target = MakeTarget(name, hitHeight);
         target.Clicked += (_, _) => click();
-        var layers = new Grid { InputTransparent = true };
+        var layers = new Grid { InputTransparent = true, Margin = padding };
         AutomationProperties.SetExcludedWithChildren(layers, true);
-        if (face.BackgroundColor.Alpha == 1)
-        {
-            var shade = new RoundRectangle { CornerRadius = new CornerRadius(radius), Fill = Colors.Black.WithAlpha(0.18f) };
-            var edge = new RoundRectangle
-            {
-                CornerRadius = new CornerRadius(radius),
-                Fill = new LinearGradientBrush(new GradientStopCollection
-                {
-                    new(accent.WithAlpha(0.22f), 0),
-                    new(accent.WithAlpha(0.10f), 0.08f),
-                    new(accent.WithAlpha(0.10f), 0.92f),
-                    new(accent.WithAlpha(0.22f), 1)
-                }, new Point(0, 0), new Point(1, 0))
-            };
-            layers.Margin = new Thickness(0, 5, 0, 4);
-            if (face.HeightRequest > 0)
-            {
-                layers.HeightRequest = face.HeightRequest;
-                layers.VerticalOptions = LayoutOptions.Center;
-            }
-            var clip = new RectangleGeometry();
-            var lowerLayers = new Grid { Clip = clip };
-            lowerLayers.SizeChanged += (_, _) =>
-            {
-                double top = Math.Max(0, lowerLayers.Height - 11);
-                clip.Rect = new Rect(0, top, lowerLayers.Width, 15);
-            };
-            lowerLayers.Children.Add(shade);
-            lowerLayers.Children.Add(edge);
-            layers.Children.Add(lowerLayers);
-            shade.TranslationY = 2;
-            face.TranslationY = -4;
-            bool hovered = false;
-            bool pressed = false;
-            void Move(uint duration, Easing easing)
-            {
-                _ = shade.Move(0, pressed ? 1 : hovered ? 3 : 2, duration, easing);
-                _ = face.Move(0, pressed ? 0 : hovered ? -2 : -4, duration, easing);
-            }
-            target.Pressed += (_, _) => { pressed = true; Move(34, Easing.Linear); };
-            target.Released += (_, _) => { pressed = false; Move(600, Release); };
-            target.Unloaded += (_, _) =>
-            {
-                face.CancelAnimations();
-                shade.CancelAnimations();
-                pressed = hovered = false;
-                face.TranslationY = -4;
-                shade.TranslationY = 2;
-            };
-            HoverChanged += value =>
-            {
-                hovered = value;
-                if (!pressed) Move(value ? 250u : 600u, value ? Hover : Release);
-            };
-        }
+        if (raised) AddDepth(layers, face, radius);
         layers.Children.Add(face);
         Children.Add(layers);
         Children.Add(target);
         ConnectHover();
-        var stroke = face.Stroke;
-        var thickness = face.StrokeThickness;
-        target.Focused += (_, _) => { face.Stroke = new SolidColorBrush(accent); face.StrokeThickness = 2; };
-        target.Unfocused += (_, _) => { face.Stroke = stroke; face.StrokeThickness = thickness; };
+        var outline = new Border
+        {
+            Stroke = new SolidColorBrush(accent), StrokeThickness = 2,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(radius) },
+            InputTransparent = true, IsVisible = false
+        };
+        Children.Add(outline);
+        target.Focused += (_, _) => outline.IsVisible = true;
+        target.Unfocused += (_, _) => outline.IsVisible = false;
+    }
+
+    void AddDepth(Grid layers, Border face, double radius)
+    {
+        var shade = new RoundRectangle { CornerRadius = new CornerRadius(radius), Fill = Colors.Black.WithAlpha(.18f) };
+        var edge = new RoundRectangle { CornerRadius = new CornerRadius(radius), TranslationY = 4 };
+        layers.Children.Add(shade);
+        layers.Children.Add(edge);
+        bool hovered = false, pressed = false, opaque = false;
+
+        void Move(uint duration, Easing easing)
+        {
+            face.AbortAnimation("buttonDepth");
+            double front = !opaque ? 0 : pressed ? 4 : hovered ? 2 : 0;
+            double shadow = !opaque ? 0 : pressed ? 5 : hovered ? 7 : 6;
+            if (!opaque || duration == 0 || Anim.Reduced)
+            {
+                face.TranslationY = front;
+                shade.TranslationY = shadow;
+                return;
+            }
+            var depth = new Animation();
+            depth.Add(0, 1, new Animation(y => face.TranslationY = y, face.TranslationY, front));
+            depth.Add(0, 1, new Animation(y => shade.TranslationY = y, shade.TranslationY, shadow));
+            depth.Commit(face, "buttonDepth", 16, duration, easing);
+        }
+
+        void SetDepth()
+        {
+            var fill = face.BackgroundColor;
+            opaque = fill?.Alpha == 1 && target.IsEnabled;
+            edge.IsVisible = shade.IsVisible = opaque;
+            if (opaque)
+            {
+                var middle = new Color(fill!.Red * .76f, fill.Green * .76f, fill.Blue * .76f);
+                var sides = new Color(fill.Red * .62f, fill.Green * .62f, fill.Blue * .62f);
+                edge.Fill = new LinearGradientBrush(new GradientStopCollection
+                {
+                    new(sides, 0), new(middle, .08f), new(middle, .92f), new(sides, 1)
+                }, new Point(0, 0), new Point(1, 0));
+            }
+            Move(0, Easing.Linear);
+        }
+
+        target.Pressed += (_, _) => { pressed = true; Move(34, Easing.Linear); };
+        target.Released += (_, _) => { pressed = false; Move(360, Release); };
+        target.Unfocused += (_, _) => { pressed = false; Move(160, Release); };
+        target.Unloaded += (_, _) => { pressed = hovered = false; Move(0, Easing.Linear); };
+        target.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(IsEnabled)) return;
+            pressed = false;
+            SetDepth();
+        };
+        face.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(BackgroundColor)) SetDepth();
+        };
+        HoverChanged += value =>
+        {
+            hovered = value;
+            if (!pressed) Move(value ? 200u : 300u, value ? Hover : Release);
+        };
+        SetDepth();
     }
 
     void ConnectHover()
@@ -199,6 +292,7 @@ internal sealed class MenuButton : Grid
     }
 
     public void SetDescription(string description) => SemanticProperties.SetDescription(target, description);
+    public void SetHint(string hint) => SemanticProperties.SetHint(target, hint);
 
     public void SetSelected()
     {
@@ -212,7 +306,7 @@ internal sealed class MenuButton : Grid
 
 internal sealed class MapTabBar : Border
 {
-    public MapTabBar((string Title, string Icon, Type Page)[] tabs, Type activePage, MapPalette palette, Action<int> select)
+    public MapTabBar((string Title, string Icon, Type Page)[] tabs, Type activePage, MapPalette palette, bool sea, Action<int> select)
     {
         BackgroundColor = palette.Navigation;
         Stroke = new SolidColorBrush(palette.Outline);
@@ -229,25 +323,30 @@ internal sealed class MapTabBar : Border
             bool selected = page == activePage;
             int index = i;
             var icon = new Image { Source = asset, WidthRequest = 20, HeightRequest = 20, HorizontalOptions = LayoutOptions.Center };
-            var label = MapMenu.Label(title, 11, palette.Muted);
+            var (fill, ink) = sea ? palette.SeaTab(i) :
+                (selected ? Pal.Surface(palette.Primary, .15f) : Colors.Transparent, selected ? palette.Primary : palette.Muted);
+            var label = MapMenu.Label(title, 11, ink);
             label.LineBreakMode = LineBreakMode.TailTruncation;
             label.MaxLines = 1;
             var stack = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
             stack.Children.Add(icon);
             stack.Children.Add(label);
-            var face = palette.Pill(stack, Colors.Transparent);
-            face.StrokeThickness = 0;
+            var face = palette.Pill(stack, fill);
+            face.StrokeThickness = sea && selected ? 2 : 0;
+            if (sea && selected) face.Stroke = new SolidColorBrush(ink);
             var button = new MenuButton(face, title, () => select(index), palette.Primary);
-#if ANDROID
             void SetTint(bool hovered)
             {
+                var tint = !sea && hovered && !selected ? palette.Ink : ink;
+                label.TextColor = tint;
+#if ANDROID
                 if (icon.Handler?.PlatformView is Android.Widget.ImageView image)
-                    image.SetColorFilter((selected ? palette.Primary : hovered ? palette.Ink : palette.Muted).ToPlatform());
+                    image.SetColorFilter(tint.ToPlatform());
+#endif
             }
             icon.HandlerChanged += (_, _) => SetTint(false);
             button.HoverChanged += SetTint;
             icon.Unloaded += (_, _) => SetTint(false);
-#endif
             if (selected) button.SetSelected();
             row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             Grid.SetColumn(button, i);

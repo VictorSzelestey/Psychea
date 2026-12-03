@@ -140,7 +140,7 @@ public class QuestionnairePage : BasePage
         int questionIndex = index;
         // вернулись назад — прежний ответ уже выбран, его можно оставить или поменять
         int? selectedValue = index < answers.Count ? answers[index] : null;
-        var choices = new List<(Button Button, int Value, string Text)>();
+        var choices = new List<(Btn Button, int Value, string Text)>();
         CrashLog.Write("Questionnaire", $"id={quiz.Id}; question={index + 1}/{quiz.Questions.Count}");
 
         var head = new VerticalStackLayout { Spacing = 0 };
@@ -152,18 +152,14 @@ public class QuestionnairePage : BasePage
         var body = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(18, 10, 18, 28) };
         body.Children.Add(Ui.Text(q.Q, 19, Pal.Ink, true));
 
-        var next = new Button
-        {
-            Text = "ДАЛЬШЕ", BackgroundColor = Pal.Violet, TextColor = Pal.OnAccent,
-            FontFamily = "BodyBold", FontSize = 16 * Ui.Scale, CornerRadius = 24,
-            MinimumHeightRequest = 52, Padding = new Thickness(16, 12), IsEnabled = selectedValue != null
-        };
-        SemanticProperties.SetHint(next, "Выбери ответ, затем переходи к следующему вопросу");
+        var next = new Btn("ДАЛЬШЕ", Pal.Violet, Pal.OnAccent, 16, true, new Thickness(0, 0, 0, 7),
+            new Thickness(16, 12), 52) { Enabled = selectedValue != null };
+        next.SetHint("Выбери ответ, затем переходи к следующему вопросу");
         next.Clicked += async (s, e) =>
         {
             if (locked || index != questionIndex || selectedValue == null) return;
             locked = true;
-            next.IsEnabled = false;
+            next.Enabled = false;
             if (index < answers.Count) answers[index] = selectedValue.Value;
             else answers.Add(selectedValue.Value);
             index++;
@@ -172,14 +168,10 @@ public class QuestionnairePage : BasePage
         };
 
         // назад — к прошлому вопросу, с первого — к описанию опросника; ответы сохраняются
-        var back = new Button
-        {
-            Text = "◀ НАЗАД", BackgroundColor = Pal.Paper2, TextColor = Pal.Ink,
-            FontFamily = "BodyBold", FontSize = 16 * Ui.Scale, CornerRadius = 24,
-            BorderColor = Pal.Line, BorderWidth = 2,
-            MinimumHeightRequest = 52, Padding = new Thickness(16, 12)
-        };
-        SemanticProperties.SetHint(back, index == 0 ? "Вернуться к описанию опросника" : "Вернуться к прошлому вопросу");
+        var back = new Btn("◀ НАЗАД", Pal.Paper2, Pal.Ink, 16, true, new Thickness(0, 0, 0, 7),
+            new Thickness(16, 12), 52);
+        back.SetStroke(Pal.Line);
+        back.SetHint(index == 0 ? "Вернуться к описанию опросника" : "Вернуться к прошлому вопросу");
         async Task StepBack()
         {
             if (locked || index != questionIndex) return;
@@ -206,22 +198,16 @@ public class QuestionnairePage : BasePage
 
         void AddAnswer(string text, int value)
         {
-            var button = new Button
-            {
-                Text = text, BackgroundColor = Pal.Paper, TextColor = Pal.Ink,
-                FontFamily = "BodyBold", FontSize = (quiz.IsYesNo ? 18 : 15) * Ui.Scale,
-                CornerRadius = 24, BorderColor = Pal.Line, BorderWidth = 2,
-                MinimumHeightRequest = 56, Padding = new Thickness(16, 14),
-                LineBreakMode = LineBreakMode.WordWrap
-            };
+            var button = new Btn(text, Pal.Paper, Pal.Ink, quiz.IsYesNo ? 18 : 15, true, new Thickness(0, 0, 0, 7),
+                new Thickness(16, 14), 56);
+            button.SetStroke(Pal.Line);
             choices.Add((button, value, text));
             button.Clicked += (s, e) =>
             {
                 if (locked || index != questionIndex) return;
                 selectedValue = value;
-                Sound.Play("tap");
                 Mark();
-                next.IsEnabled = true;
+                next.Enabled = true;
                 // ответ на открытом вопросе сохраняется сразу, ещё до «Дальше»
                 if (index < answers.Count) answers[index] = value;
                 else if (index == answers.Count) answers.Add(value);
@@ -235,10 +221,10 @@ public class QuestionnairePage : BasePage
             foreach (var choice in choices)
             {
                 bool selected = choice.Value == selectedValue;
-                choice.Button.BackgroundColor = selected ? Pal.Amber : Pal.Paper;
-                choice.Button.BorderColor = selected ? Pal.Violet : Pal.Line;
+                choice.Button.SetColors(selected ? Pal.Amber : Pal.Paper);
+                choice.Button.SetStroke(selected ? Pal.Violet : Pal.Line);
                 choice.Button.Text = selected ? "✓ " + choice.Text : choice.Text;
-                SemanticProperties.SetDescription(choice.Button, choice.Text + (selected ? ", выбран" : ", не выбран"));
+                choice.Button.SetDescription(choice.Text + (selected ? ", выбран" : ", не выбран"));
             }
         }
 
