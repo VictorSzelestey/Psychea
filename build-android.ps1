@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) {
     throw 'Create .env from .env.example and fill in the APK build settings.'
 }
+$settingsDirectory = Split-Path -Parent (Resolve-Path -LiteralPath $EnvFile).Path
 
 # Read data only: never execute the contents of .env as PowerShell.
 $settings = @{}
@@ -28,14 +29,17 @@ foreach ($name in $required) {
 }
 foreach ($name in @('DotnetExecutable', 'AndroidSdkDirectory', 'JavaSdkDirectory', 'AndroidSigningKeyStore')) {
     $value = $settings[$name]
-    if (-not [IO.Path]::IsPathRooted($value)) { $value = Join-Path $PSScriptRoot $value }
+    if (-not [IO.Path]::IsPathRooted($value)) { $value = Join-Path $settingsDirectory $value }
     if (-not (Test-Path -LiteralPath $value)) { throw "Path for $name does not exist." }
     $settings[$name] = [IO.Path]::GetFullPath($value)
 }
 $outputDirectory = $settings.AndroidOutputDirectory
-if (-not [IO.Path]::IsPathRooted($outputDirectory)) { $outputDirectory = Join-Path $PSScriptRoot $outputDirectory }
-$outputDirectory = [IO.Path]::GetFullPath($outputDirectory).TrimEnd('\', '/') + '/'
-$publishDirectory = $outputDirectory + 'publish/'
+if (-not [IO.Path]::IsPathRooted($outputDirectory)) { $outputDirectory = Join-Path $settingsDirectory $outputDirectory }
+$outputDirectory = [IO.Path]::GetFullPath($outputDirectory)
+# AOT images must be generated against the assemblies packaged in this APK.
+$buildDirectory = Join-Path $outputDirectory ([IO.Path]::GetRandomFileName())
+New-Item -ItemType Directory -Path $buildDirectory | Out-Null
+$publishDirectory = Join-Path $buildDirectory 'publish/'
 
 $previousEnvironment = @{}
 foreach ($name in @('AndroidSigningKeyPass', 'AndroidSigningStorePass', 'JAVA_HOME', 'ANDROID_HOME', 'DOTNET_ROOT')) {
@@ -49,11 +53,12 @@ try {
     $env:DOTNET_ROOT = Split-Path $settings.DotnetExecutable
     $arguments = @('publish', (Join-Path $PSScriptRoot 'PsyPath/PsyPath.csproj'),
         '-f', 'net9.0-android', '-c', 'Release', '-p:AndroidPackageFormats=apk',
+        '--artifacts-path', $buildDirectory,
         '-p:AndroidKeyStore=true', "-p:AndroidSigningKeyStore=$($settings.AndroidSigningKeyStore)",
         "-p:AndroidSigningKeyAlias=$($settings.AndroidSigningKeyAlias)",
         '-p:AndroidSigningKeyPass=env:AndroidSigningKeyPass',
         '-p:AndroidSigningStorePass=env:AndroidSigningStorePass',
-        "-p:OutputPath=$outputDirectory", "-p:PublishDir=$publishDirectory",
+        "-p:PublishDir=$publishDirectory",
         "-p:AndroidSdkDirectory=$($settings.AndroidSdkDirectory)",
         "-p:JavaSdkDirectory=$($settings.JavaSdkDirectory)")
     & $settings.DotnetExecutable @arguments
