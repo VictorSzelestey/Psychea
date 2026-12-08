@@ -34,6 +34,7 @@ public class PathPage : DataPage
     bool openingClouds;
     bool lessonsVisible;
     bool appeared;
+    Window? observingWindow;
 
     public PathPage() : this(false) { }
 
@@ -45,7 +46,7 @@ public class PathPage : DataPage
         InvalidatePage(false);
     }
 
-    protected override bool UsesRaisedButtons => false;
+    protected override bool UsesRaisedButtons => Islands.Active?.Theme == "astral";
     protected override Color PageBackground => Islands.Active == null ? MapPalette.SeaWater : Pal.Bg;
     protected override bool AnimateEnter => !cloudsClosed && !appeared;
     protected override View CreateBackdrop() => Islands.Active == null ? new RadianceWater() : base.CreateBackdrop();
@@ -54,6 +55,9 @@ public class PathPage : DataPage
     {
         base.OnAppearing();
         appeared = true;
+        observingWindow = Window;
+        if (observingWindow != null) observingWindow.Resumed += OnResumed;
+        _ = RefreshIslandAccess();
     }
 
     protected override void Refresh()
@@ -69,9 +73,23 @@ public class PathPage : DataPage
 
     protected override void OnDisappearing()
     {
+        if (observingWindow != null) observingWindow.Resumed -= OnResumed;
+        observingWindow = null;
         base.OnDisappearing();
         map?.CancelSteering();
         pulsing?.AbortAnimation("pulse");
+    }
+
+    void OnResumed(object? sender, EventArgs e) => _ = RefreshIslandAccess();
+
+    async Task RefreshIslandAccess()
+    {
+        bool changed = await AppState.RefreshIslandAccess();
+        if (observingWindow == null) return;
+        if (Islands.Active is { } island && !Islands.IsOpen(island))
+            await Travel(null);
+        else if (changed)
+            Refresh();
     }
 
     // «Назад» на острове возвращает на карту, а не закрывает приложение
@@ -103,6 +121,11 @@ public class PathPage : DataPage
                 await curtain.Open();
                 cloudsClosed = openingClouds = false;
             }
+        }
+        if (Islands.Active is { } island && !Islands.IsOpen(island))
+        {
+            await Travel(null);
+            return;
         }
         if (map != null) await map.Reveal();
         await ShowNotices();
@@ -188,18 +211,19 @@ public class PathPage : DataPage
         // Первый непройденный урок острова открывает следующий шаг.
         var states = new Dictionary<string, LessonState>();
         bool precedingPassed = true;
-        foreach (var sec in island == null ? new List<Section>() : Islands.SectionsOf(island))
+        if (island != null)
         {
-            foreach (var lesson in sec.Lessons)
+            foreach (var lesson in Islands.LessonsOf(island))
             {
                 var state = AppState.IsDone(lesson) ? LessonState.Done :
-                    AppState.IsMastered(lesson) ? LessonState.Mastered :
+                    Islands.IsMastered(island, lesson) ? LessonState.Mastered :
                     precedingPassed ? LessonState.Current : LessonState.Locked;
                 states[lesson.Id] = state;
-                precedingPassed &= AppState.IsPassed(lesson);
+                precedingPassed &= state is LessonState.Done or LessonState.Mastered;
             }
         }
 
+        lessonsVisible &= states.Count > 0;
         if (island == null)
         {
             map = new IslandMap();
@@ -210,10 +234,13 @@ public class PathPage : DataPage
         else if (!lessonsVisible)
         {
             path.Children.Add(IslandHeader(island));
-            var fresh = Islands.NotShown();
-            if (fresh.Count > 0) path.Children.Add(NewIslandCard(fresh));
-            path.Children.Add(DailyCard());
-            if (ReviewCard() is { } review) path.Children.Add(review);
+            if (states.Count > 0)
+            {
+                var fresh = Islands.NotShown();
+                if (fresh.Count > 0) path.Children.Add(NewIslandCard(fresh));
+                path.Children.Add(DailyCard());
+                if (ReviewCard() is { } review) path.Children.Add(review);
+            }
         }
         else
         {
@@ -354,27 +381,36 @@ public class PathPage : DataPage
     View IslandHeader(Island island)
     {
         var lessons = Islands.LessonsOf(island);
-        int passed = lessons.Count(AppState.IsPassed);
-        // Увеличиваем область самого спрайта: раньше внутри квадрата 104 dp было по 8 dp отступа.
-        const double pictureSize = (104 - 2 * 8) * 1.4;
-        var picture = new Image
-        {
-            Source = $"island_{island.Image}.png", Aspect = Aspect.AspectFit,
-            WidthRequest = pictureSize, HeightRequest = pictureSize, HorizontalOptions = LayoutOptions.Center
-        };
-        var progress = Ui.Text($"{passed}/{lessons.Count}", 14, Pal.Ink2, true, TextAlignment.Center);
-        SemanticProperties.SetDescription(progress, $"Пройдено {passed} из {lessons.Count} уроков");
-
         var box = new VerticalStackLayout { Spacing = 10 };
         box.Children.Add(Ui.Text(island.Name, 20, Pal.Ink, true, TextAlignment.Center));
-        box.Children.Add(picture);
-        box.Children.Add(progress);
+        if (lessons.Count == 0)
+        {
+            box.Children.Add(Ui.Text("Уроки появятся позже.", 14, Pal.Ink2, align: TextAlignment.Center));
+        }
+        else
+        {
+            // Увеличиваем спрайт с учётом внутренних отступов исходной картинки.
+            const double pictureSize = (104 - 2 * 8) * 1.4;
+            var picture = new Grid
+            {
+                WidthRequest = pictureSize, HeightRequest = pictureSize, HorizontalOptions = LayoutOptions.Center
+            };
+            if (island.Image == "astral") picture.Children.Add(new AstralGateLight());
+            picture.Children.Add(new Image { Source = $"island_{island.Image}.webp", Aspect = Aspect.AspectFit });
+            box.Children.Add(picture);
+            int passed = lessons.Count(lesson => Islands.IsPassed(island, lesson));
+            var progress = Ui.Text($"{passed}/{lessons.Count}", 14, Pal.Ink2, true, TextAlignment.Center);
+            SemanticProperties.SetDescription(progress, $"Пройдено {passed} из {lessons.Count} уроков");
+            box.Children.Add(progress);
 
-        var go = new Btn("Перейти к урокам", Pal.Violet, Pal.OnAccent, 15, raised: false);
-        go.Clicked += (_, _) => ShowLessons(true);
-        box.Children.Add(go);
+            var go = new Btn("Перейти к урокам", Pal.Violet, Pal.OnAccent, 15, raised: false);
+            go.Clicked += (_, _) => ShowLessons(true);
+            box.Children.Add(go);
+        }
 
-        var back = new Btn("К карте островов", Pal.Paper2, Pal.Ink, 14, raised: false);
+        var back = UsesRaisedButtons
+            ? new Btn("К карте островов", Pal.Violet, Pal.OnAccent, 14) { MinimumHeightRequest = 48 }
+            : new Btn("К карте островов", Pal.Paper2, Pal.Ink, 14, raised: false);
         back.Clicked += async (_, _) => await Travel(null);
         box.Children.Add(back);
 
@@ -387,7 +423,7 @@ public class PathPage : DataPage
         var box = new VerticalStackLayout { Spacing = 8 };
         box.Children.Add(Ui.Text("ОТКРЫТ НОВЫЙ ОСТРОВ!", 12, Pal.RedInk, true));
         foreach (var i in fresh)
-            box.Children.Add(Ui.Text($"{i.Name} · новые уроки", 14, Pal.Ink, true));
+            box.Children.Add(Ui.Text(Islands.LessonsOf(i).Count == 0 ? i.Name : $"{i.Name} · новые уроки", 14, Pal.Ink, true));
         var go = new Btn("К КАРТЕ ▶", Pal.Violet, Pal.OnAccent, 14, raised: false);
         go.Clicked += async (s, e) => await Travel(null);
         box.Children.Add(go);
@@ -445,7 +481,8 @@ public class PathPage : DataPage
     // кружок урока с украшением острова; текущий пульсирует, рядом искры
     Grid LessonStop(LessonState state, int index, string decor, int variant)
     {
-        const double size = LessonSize - 2;
+        // У венка есть место внутри той же области нажатия, что и у остальных кружков.
+        double size = decor == "gold" ? LessonSize - 10 : LessonSize - 2;
         Color fill = state switch
         {
             LessonState.Current => Pal.Violet,
@@ -541,7 +578,6 @@ public class PathPage : DataPage
                 WidthRequest = 52,
                 HeightRequest = 52
             };
-        // здесь аватарка — кнопка, поэтому диктор её видит
         AutomationProperties.SetIsInAccessibleTree(avatar, true);
         SemanticProperties.SetDescription(avatar, "Аватарка, нажми, чтобы сменить");
         Ui.OnTap(avatar, async () => await Push(new AvatarPage()));

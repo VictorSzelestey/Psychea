@@ -53,8 +53,8 @@ public class LoadingPage : BasePage
             }
             else
             {
-                // этот телефон — главный источник прогресса, отправляем то, что могло не уйти
-                _ = AppState.PushNow();
+                var synchronize = AppState.PushNow();
+                await Task.WhenAny(synchronize, Task.Delay(3000));
             }
         }
 

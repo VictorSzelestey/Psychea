@@ -15,6 +15,7 @@ public class AppShell : Shell
     };
 
     readonly TabBar tabs = new();
+    (int Destination, double[] Expansion)? tabTransition;
 
     // tab — какая вкладка открыта сразу (после смены размера текста — профиль)
     public AppShell(int tab = 0, bool showIslandLessons = false)
@@ -29,15 +30,26 @@ public class AppShell : Shell
         if (tab > 0 && tab < tabs.Items.Count) tabs.CurrentItem = tabs.Items[tab];
     }
 
-    internal View MapTabs(Page page)
+    internal MapTabBar MapTabs(Page page)
     {
         bool sea = page is PathPage && Services.Islands.Active == null;
         var palette = sea ? MapPalette.Sea : new MapPalette(Services.Islands.CurrentTheme);
-        return new MapTabBar(Destinations, page.GetType(), palette, sea, index =>
-        {
-            if (tabs.CurrentItem != tabs.Items[index])
-                ((IShellItemController)tabs).ProposeSection(tabs.Items[index], true);
-        });
+        return new MapTabBar(Destinations, page.GetType(), palette, sea, SelectTab);
+    }
+
+    void SelectTab(int index, double[] expansion)
+    {
+        if (tabs.CurrentItem == tabs.Items[index]) return;
+        tabTransition = (index, expansion);
+        if (!((IShellItemController)tabs).ProposeSection(tabs.Items[index], true))
+            tabTransition = null;
+    }
+
+    internal void AnimateTabs(MapTabBar bar)
+    {
+        if (tabTransition is not { } transition || transition.Destination != bar.SelectedIndex) return;
+        tabTransition = null;
+        bar.AnimateFrom(transition.Expansion);
     }
 
     static ShellContent MakeTab(string title, string icon, Type pageType, bool showIslandLessons)

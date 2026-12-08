@@ -87,32 +87,91 @@ public static class AppState
 
     public static async Task LoadContent()
     {
-        Lessons = await ReadContent<LessonsFile>("lessons");
+        var bundled = await ReadAsset<LessonsFile>("lessons.json");
+        Lessons = MergeLessons(await ReadContent<LessonsFile>("lessons", bundled), bundled);
         Questionnaires = (await ReadContent<QuestionnaireFile>("questionnaires")).Items;
         Rating = await ReadContent<RatingFile>("rating");
-        Reference = (await ReadContent<RefFile>("reference")).Entries;
+        var bundledReference = await ReadAsset<RefFile>("reference.json");
+        var reference = await ReadContent("reference", bundledReference);
+        if (!ReferenceEquals(reference, bundledReference))
+        {
+            var known = reference.Entries.Select(entry => entry.Term.Trim())
+                .Concat(reference.ExcludedBundledEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            reference.Entries.AddRange(bundledReference.Entries
+                .Where(entry => entry.SourceLessonId != null && known.Add(entry.Term)));
+        }
+        Reference = reference.Entries;
         Version++;
     }
 
+    static LessonsFile MergeLessons(LessonsFile lessons, LessonsFile bundled)
+    {
+        if (ReferenceEquals(lessons, bundled)) return lessons;
+
+        var program = Islands.All.SelectMany(island => island.Sections).ToHashSet();
+        var known = lessons.Sections.SelectMany(section => section.Lessons).Select(lesson => lesson.Id).ToHashSet();
+        known.UnionWith(lessons.ExcludedBundledEntries);
+
+        foreach (var section in bundled.Sections.Where(section => program.Contains(section.Id)))
+        {
+            var missing = section.Lessons.Where(lesson => known.Add(lesson.Id)).ToList();
+            if (missing.Count == 0) continue;
+
+            var target = lessons.Sections.Find(existing => existing.Id == section.Id);
+            if (target == null)
+            {
+                target = new Section { Id = section.Id, Title = section.Title, Icon = section.Icon };
+                int next = lessons.Sections.FindIndex(existing => existing.Id > section.Id);
+                lessons.Sections.Insert(next < 0 ? lessons.Sections.Count : next, target);
+            }
+
+            // Сохраняем серверные редакции и их взаимный порядок. Отсутствующие уроки вставляем
+            // перед ближайшим следующим уроком из APK, если он ещё стоит в этом разделе.
+            var positions = section.Lessons.Select((lesson, index) => (lesson.Id, index))
+                .ToDictionary(item => item.Id, item => item.index);
+            foreach (var lesson in missing)
+            {
+                int position = positions[lesson.Id];
+                int next = target.Lessons.FindIndex(existing =>
+                    positions.TryGetValue(existing.Id, out int index) && index > position);
+                target.Lessons.Insert(next < 0 ? target.Lessons.Count : next, lesson);
+            }
+        }
+        return lessons;
+    }
+
     static string CacheDir => Path.Combine(FileSystem.AppDataDirectory, "content");
+    static readonly object CacheWriteLock = new();
 
     // контент, скачанный с сервера, важнее встроенного в APK
-    static async Task<T> ReadContent<T>(string name) where T : new()
+    static async Task<T> ReadContent<T>(string name, T? bundled = null) where T : class, new()
     {
         var path = Path.Combine(CacheDir, name + ".json");
         if (File.Exists(path))
         {
-            try { return JsonSerializer.Deserialize<T>(await File.ReadAllTextAsync(path), Opt) ?? new T(); }
+            try
+            {
+                if (JsonSerializer.Deserialize<T>(await File.ReadAllTextAsync(path), Opt) is { } cached)
+                    return cached;
+            }
             catch { /* битый кэш — берём встроенный */ }
         }
-        return await ReadAsset<T>(name + ".json");
+        return bundled ?? await ReadAsset<T>(name + ".json");
     }
 
     public static void WriteCache(string name, string json, int version)
     {
-        Directory.CreateDirectory(CacheDir);
-        File.WriteAllText(Path.Combine(CacheDir, name + ".json"), json);
-        Preferences.Default.Set("content_v_" + name, version);
+        lock (CacheWriteLock)
+        {
+            var versionKey = "content_v_" + name;
+            if (version < Preferences.Default.Get(versionKey, 0)) return;
+            Directory.CreateDirectory(CacheDir);
+            var path = Path.Combine(CacheDir, name + ".json");
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, json);
+            File.Move(temp, path, overwrite: true);
+            Preferences.Default.Set(versionKey, version);
+        }
     }
 
     // после правки или отката в админке: свежий документ с сервера сразу в приложение
@@ -134,7 +193,7 @@ public static class AppState
             int server = doc.Value.GetInt32();
             if (server <= Preferences.Default.Get("content_v_" + doc.Name, 0)) continue;
             var c = await Api.Content(doc.Name);
-            if (c.Ok) WriteCache(doc.Name, c.Body.GetProperty("data").GetRawText(), server);
+            if (c.Ok) WriteCache(doc.Name, c.Body.GetProperty("data").GetRawText(), c.Body.GetProperty("version").GetInt32());
         }
     }
 
@@ -196,15 +255,68 @@ public static class AppState
         var server = me.Body.GetProperty("progress");
         if (server.ValueKind == JsonValueKind.Object && server.EnumerateObject().Any())
         {
-            P = server.Deserialize<ProgressData>(Opt) ?? new ProgressData();
-            Preferences.Default.Set("progress", JsonSerializer.Serialize(P));
-            AdoptProgress();
-            Version++;
+            SetServerProgress(server.Deserialize<ProgressData>(Opt) ?? new ProgressData());
         }
         else
         {
             await Api.PushProgress(P);
         }
+    }
+
+    static void SetServerProgress(ProgressData server)
+    {
+        P = server;
+        Preferences.Default.Set("progress", JsonSerializer.Serialize(P));
+        AdoptProgress();
+        Version++;
+    }
+
+    internal static async Task<bool> RefreshResetProgress(long? knownVersion = null)
+    {
+        long? account = Api.User?.Id;
+        if (account == null) return false;
+        var local = P;
+        if (knownVersion == null)
+        {
+            var access = await Api.IslandAccess();
+            if (!access.Ok || !access.Body.TryGetProperty("lessonProgressVersion", out var version)) return false;
+            knownVersion = version.GetInt64();
+        }
+        if (knownVersion == local.LessonProgressVersion) return false;
+
+        var me = await Api.Me();
+        if (!me.Ok || Api.User?.Id != account || !ReferenceEquals(P, local)) return false;
+        var server = me.Body.GetProperty("progress").Deserialize<ProgressData>(Opt);
+        if (server == null || server.LessonProgressVersion == local.LessonProgressVersion) return false;
+
+        // Результаты опросников, которые пользователь ещё не успел отправить, переживают сброс уроков.
+        var known = server.History.Select(h => (h.Id, h.Date, h.Headline)).ToHashSet();
+        var pending = local.History.Where(h => known.Add((h.Id, h.Date, h.Headline))).ToList();
+        if (pending.Count > 0)
+            server.History = pending.Concat(server.History).Take(50).ToList();
+        Sync.DropStaleLessons(server.LessonProgressVersion);
+        SetServerProgress(server);
+        if (pending.Count > 0) Save();
+        return true;
+    }
+
+    public static async Task<bool> RefreshIslandAccess()
+    {
+        var account = Api.User;
+        if (account == null) return false;
+        var progress = P;
+        var result = await Api.IslandAccess();
+        if (!result.Ok || Api.User?.Id != account.Id || !ReferenceEquals(P, progress)) return false;
+
+        var version = result.Body.GetProperty("version").GetInt64();
+        if (version <= progress.AdminIslandAccessVersion) return false;
+        var access = result.Body.GetProperty("access").Deserialize<Dictionary<int, bool>>(Opt) ?? new();
+        progress.AdminIslandAccessVersion = version;
+        progress.AdminIslandAccess = access;
+        progress.IslandsShown.RemoveAll(number => !access.GetValueOrDefault(number, true));
+        Preferences.Default.Set("progress", JsonSerializer.Serialize(progress));
+        Version++;
+        return true;
     }
 
     // 1 -> 100, 2 -> 300 ... 5 -> 900
@@ -257,7 +369,8 @@ public static class AppState
 
     // номер раздела на пути — по порядку показа: id у разделов идут не подряд («Разминка» — 13)
     public static int SectionNumber(int sectionId) =>
-        Lessons.Sections.Select(s => s.Id)
+        Islands.All.SelectMany(island => island.Sections)
+            .Concat(Lessons.Sections.Select(s => s.Id))
             .Concat(Rating.SectionUnlock.Select(u => u.Section))
             .Distinct()
             .ToList()
@@ -265,7 +378,6 @@ public static class AppState
 
     public static bool IsDone(Lesson l) => P.Done.Contains(l.Id);
     public static bool IsMastered(Lesson l) => !IsDone(l) && l.RecommendedLevel <= Level - 2;
-    public static bool IsPassed(Lesson l) => IsDone(l) || IsMastered(l);
 
     public static List<TaskItem> PickTasks(Lesson lesson, int size = 8)
     {
@@ -445,20 +557,21 @@ public static class AppState
     // опросники, итог которых — тип темперамента
     public static bool IsTemperamentQuiz(string id) => id is "temperament" or "epi";
 
-    // последний результат на темперамент; описание берётся из опросника, поэтому есть и у старых записей истории
-    public static (string Title, string About, Temper? Kind)? LastTemperament()
+    public static QHistoryItem? LastTemperament() => P.History.FirstOrDefault(attempt =>
+        IsTemperamentQuiz(attempt.Id) &&
+        (TemperOf(attempt.Headline) != null || TemperamentDescription(attempt) != null));
+
+    // У старых записей описание берётся по сохранённому названию результата, без повторного подсчёта.
+    public static string? TemperamentDescription(QHistoryItem attempt)
     {
-        foreach (var h in P.History.Where(x => IsTemperamentQuiz(x.Id)))
-        {
-            var q = Questionnaires.FirstOrDefault(x => x.Id == h.Id);
-            if (q == null) continue;
-            string name = h.Headline.Split(" + ")[0];
-            var scale = q.Scales.FirstOrDefault(x => x.Name == name);
-            if (scale != null) return (h.Headline, scale.Description, TemperOf(h.Headline));
-            var type = q.BlendTexts.Values.Select(x => x.Split('\n', 2)).FirstOrDefault(x => x[0] == name);
-            if (type != null) return (h.Headline, type.Length > 1 ? type[1] : "", TemperOf(h.Headline));
-        }
-        return null;
+        if (attempt.TemperamentDescription != null) return attempt.TemperamentDescription;
+        var q = Questionnaires.FirstOrDefault(x => x.Id == attempt.Id);
+        if (q == null) return null;
+        string name = attempt.Headline.Split(" + ")[0];
+        var scale = q.Scales.FirstOrDefault(x => x.Name == name);
+        if (scale != null) return scale.Description;
+        var type = q.BlendTexts.Values.Select(x => x.Split('\n', 2)).FirstOrDefault(x => x[0] == name);
+        return type == null ? null : type.Length > 1 ? type[1] : "";
     }
 
     // «Сангвиник + Холерик» → сангвиник: у смешанного итога животное по ведущему типу
@@ -484,7 +597,9 @@ public static class AppState
             Title = q.Title,
             Date = DateTime.Now.ToString("dd.MM.yyyy HH:mm"),
             Headline = r.Headline,
-            Lines = r.Scores.Select(x => $"{x.Scale.Name}: {x.Value}/{x.Max}").ToList()
+            Lines = r.Scores.Select(x => $"{x.Scale.Name}: {x.Value}/{x.Max}").ToList(),
+            TemperamentDescription = IsTemperamentQuiz(q.Id) ? r.Main?.Scale.Description ??
+                (r.TypeTitle.Length > 0 ? r.TypeText : null) : null
         };
         P.History.Insert(0, item);
         if (P.History.Count > 50) P.History.RemoveRange(50, P.History.Count - 50);

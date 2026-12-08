@@ -52,10 +52,11 @@ public static class Themes
             C("#E8ECFF"), C("#AEB8E6"), C("#8FB4FF"), C("#3A4A94"), C("#9CC2FF"), C("#7480B8"),
             Dark: true, OnAccent: C("#0E1430"), GreenSoft: C("#173B37"), RedSoft: C("#47213A"),
             RedInk: C("#FF9FC4"), GreenInk: C("#86E0C0"), Music: "music_cosmo.mp3", Space: true, Island: 3, Scene: "night"),
-        // бело-золотой «Астрал»: остров пока закрыт, тема и музыка появятся вместе с ним. Контраст: Ink на Paper 11.3, на Accent 8.2, OnAccent на Primary 4.9
+        // бело-золотой «Астрал». Контраст: Ink на Paper 11.3, на Accent 8.2, OnAccent на Primary 4.9
         new("astral", "Астрал", 0,
             C("#FBF1D6"), C("#F5E7C0"), C("#EEDDB0"), C("#FFFDF6"), C("#FBF4E2"), C("#EADCB4"),
-            C("#47371A"), C("#6B5733"), C("#8C6A1C"), C("#EBD9A4"), C("#7A5A12"), C("#CDBB91"), Island: 4, Scene: "astral"),
+            C("#47371A"), C("#6B5733"), C("#8C6A1C"), C("#EBD9A4"), C("#7A5A12"), C("#CDBB91"),
+            Music: "music_astral.mp3", Island: 4, Scene: "astral"),
     };
 
     // неизвестная или пустая тема — сиреневая

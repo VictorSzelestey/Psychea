@@ -9,11 +9,12 @@ namespace PsyPath.Views;
 // список уроков или опросников с сервера; элемент открывается в редакторе JSON
 public class AdminContentPage : AdminBase
 {
+    const string ExcludedKey = "excludedBundledEntries";
     readonly string name;
     readonly string title;
     JsonNode? root;
     int version;
-    // опросники (или юниты с уроками), которые есть в этой версии приложения, но ещё не опубликованы на сервере
+    // Опросники, статьи справочника или разделы с уроками, доступные к публикации из APK.
     List<JsonNode> unpublished = new();
     // теория уроков из этой версии приложения для уроков, которые на сервере есть, но без теории: id урока → карточки
     Dictionary<string, JsonNode> theoryUnpublished = new();
@@ -37,7 +38,7 @@ public class AdminContentPage : AdminBase
         }
         version = r.Body.GetProperty("version").GetInt32();
         root = JsonNode.Parse(r.Body.GetProperty("data").GetRawText());
-        if (name == "questionnaires") await FindUnpublished();
+        if (name is "questionnaires" or "reference") await FindUnpublished();
         if (name == "lessons") await FindUnpublishedLessons();
         Show(title, Build(), animate: true);
     }
@@ -45,7 +46,7 @@ public class AdminContentPage : AdminBase
     // по юниту на карточку: в копии юнита только уроки, id которых на сервере нет
     async Task FindUnpublishedLessons()
     {
-        var onServer = LessonIds(null);
+        var onServer = ReadLessonIds(root!).Concat(Excluded(root!)).ToHashSet();
         var builtIn = JsonNode.Parse(await AppState.ReadAssetText("lessons.json"))!["sections"]!.AsArray();
         unpublished = new();
         foreach (var sec in builtIn)
@@ -149,28 +150,37 @@ public class AdminContentPage : AdminBase
 
     async Task FindUnpublished()
     {
-        var onServer = Ids(-1);
-        var builtIn = JsonNode.Parse(await AppState.ReadAssetText("questionnaires.json"))!["items"]!.AsArray();
-        unpublished = builtIn.Where(n => !onServer.Contains(Str(n!, "id"))).Select(n => n!).ToList();
+        bool reference = name == "reference";
+        string key = reference ? "entries" : "items";
+        var onServer = reference
+            ? ReadTerms(root!).Concat(Excluded(root!)).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : Ids(-1).ToHashSet();
+        var builtIn = JsonNode.Parse(await AppState.ReadAssetText(name + ".json"))![key]!.AsArray();
+        unpublished = builtIn.OfType<JsonObject>().Where(item => reference
+            ? Str(item, "sourceLessonId").Length > 0 && !onServer.Contains(Str(item, "term").Trim())
+            : !onServer.Contains(Str(item, "id"))).Cast<JsonNode>().ToList();
     }
 
-    // кнопка публикации: сервер важнее встроенного контента, поэтому без неё новый опросник никто не увидит
+    // Публикация добавляет запись к серверному документу с сохранением его редакций.
     View UnpublishedCard(JsonNode item)
     {
-        string quizTitle = Str(item, "title");
+        bool reference = name == "reference";
+        string key = reference ? "entries" : "items";
+        string itemTitle = Str(item, reference ? "term" : "title");
         string json = item.ToJsonString();
 
         var box = new VerticalStackLayout { Spacing = 6 };
-        box.Children.Add(Ui.Text(quizTitle, 14, Pal.Ink, true));
-        box.Children.Add(Ui.Text($"{item["questions"]?.AsArray().Count ?? 0} вопросов. Есть в приложении, на сервере ещё нет.", 12, Pal.Ink));
+        box.Children.Add(Ui.Text(itemTitle, 14, Pal.Ink, true));
+        box.Children.Add(Ui.Text(reference ? $"Статья к уроку {Str(item, "sourceLessonId")}. Доступна из приложения."
+            : $"{item["questions"]?.AsArray().Count ?? 0} вопросов. Есть в приложении, на сервере ещё нет.", 12, Pal.Ink));
 
         var publish = new Btn("ОПУБЛИКОВАТЬ ДЛЯ ВСЕХ", Pal.Violet, Pal.OnAccent, 14);
         publish.Clicked += async (s, e) =>
         {
-            if (!await Dlg.Confirm(this, "ОПУБЛИКОВАТЬ?", $"Опросник «{quizTitle}» появится у всех пользователей при следующем запуске приложения.", "ОПУБЛИКОВАТЬ", "ОТМЕНА"))
+            if (!await Dlg.Confirm(this, "ОПУБЛИКОВАТЬ?", $"«{itemTitle}» появится у всех пользователей при следующем запуске приложения.", "ОПУБЛИКОВАТЬ", "ОТМЕНА"))
                 return;
             publish.Enabled = false;
-            var error = await SaveDoc(doc => { doc["items"]!.AsArray().Add(JsonNode.Parse(json)); return doc; });
+            var error = await SaveDoc(doc => { doc[key]!.AsArray().Add(JsonNode.Parse(json)); return doc; });
             if (error != null)
             {
                 publish.Enabled = true;
@@ -226,8 +236,11 @@ public class AdminContentPage : AdminBase
                 var add = new Btn("+ УРОК", Pal.Paper2, null, 14);
                 add.Clicked += async (o, e) =>
                 {
-                    var lesson = new Lesson { Id = $"{sec["id"]}-{lessons.Count + 1}", RecommendedLevel = 1 };
-                    await Push(new AdminLessonPage(lesson, secTitle, true, LessonIds(null),
+                    var used = LessonIds(null);
+                    int number = lessons.Count + 1;
+                    while (used.Contains($"{sec["id"]}-{number}")) number++;
+                    var lesson = new Lesson { Id = $"{sec["id"]}-{number}", RecommendedLevel = 1 };
+                    await Push(new AdminLessonPage(lesson, secTitle, true, used,
                         json => Save(json, typeof(Lesson), (doc, item) => { doc["sections"]![sIdx]!["lessons"]!.AsArray().Add(item); return doc; }),
                         null));
                 };
@@ -261,6 +274,9 @@ public class AdminContentPage : AdminBase
         }
         else if (name == "reference")
         {
+            foreach (var item in unpublished)
+                stack.Children.Add(UnpublishedCard(item));
+
             var entries = root!["entries"]!.AsArray();
             var add = new Btn("+ НОВАЯ СТАТЬЯ", Pal.Violet, Pal.OnAccent);
             add.Clicked += async (_, _) => await Push(new AdminReferenceEntryPage(new RefEntry(),
@@ -324,10 +340,18 @@ public class AdminContentPage : AdminBase
     }
 
     // id всех уроков, кроме редактируемого: новый не должен с ними совпасть
-    List<string> LessonIds(string? except) => root!["sections"]!.AsArray()
+    static IEnumerable<string> ReadLessonIds(JsonNode doc) => doc["sections"]!.AsArray()
         .SelectMany(s => s!["lessons"]!.AsArray())
-        .Select(l => Str(l!, "id"))
+        .Select(l => Str(l!, "id"));
+
+    static IEnumerable<string> ReadTerms(JsonNode doc) =>
+        doc["entries"]!.AsArray().Select(entry => Str(entry!, "term").Trim());
+
+    List<string> LessonIds(string? except) => ReadLessonIds(root!)
+        .Concat(Excluded(root!))
+        .Concat(AppState.Lessons.Sections.SelectMany(s => s.Lessons).Select(l => l.Id))
         .Where(x => x != except)
+        .Distinct()
         .ToList();
 
     // опросник открывается в визуальном редакторе
@@ -382,6 +406,18 @@ public class AdminContentPage : AdminBase
     async Task<string?> SaveDoc(Func<JsonNode, JsonNode> change)
     {
         var doc = change(JsonNode.Parse(root!.ToJsonString())!);
+        if (name is "lessons" or "reference")
+        {
+            // Явное удаление через админку имеет приоритет над дополнением из APK.
+            bool reference = name == "reference";
+            Func<JsonNode, IEnumerable<string>> readKeys = reference ? ReadTerms : ReadLessonIds;
+            var comparer = reference ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+            var remaining = readKeys(doc).ToHashSet(comparer);
+            var excluded = Excluded(root).Concat(Excluded(doc)).Concat(readKeys(root))
+                .Where(key => key.Length > 0 && !remaining.Contains(key)).Distinct(comparer).ToArray();
+            if (excluded.Length > 0 || doc[ExcludedKey] != null)
+                doc[ExcludedKey] = JsonSerializer.SerializeToNode(excluded);
+        }
         string docJson = doc.ToJsonString();
         var r = await Api.SaveContent(name, version, docJson);
         if (!r.Ok) return r.Error;
@@ -395,4 +431,7 @@ public class AdminContentPage : AdminBase
 
     static string Str(JsonNode node, string key) =>
         node[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+
+    static IEnumerable<string> Excluded(JsonNode doc) =>
+        doc[ExcludedKey] is JsonArray values ? values.Select(value => value?.GetValue<string>() ?? "") : Array.Empty<string>();
 }

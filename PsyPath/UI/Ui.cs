@@ -67,12 +67,12 @@ public static class Ui
         return box;
     }
 
-    // маскот с настроением под конкретный экран: файл mood_*.png в Resources/Images
+    // маскот с настроением под конкретный экран: файл mood_*.webp в Android drawable
     public static Image Mood(string name, double height)
     {
         return new Image
         {
-            Source = "mood_" + name + ".png",
+            Source = "mood_" + name + ".webp",
             HeightRequest = height,
             Aspect = Aspect.AspectFit,
             HorizontalOptions = LayoutOptions.Center

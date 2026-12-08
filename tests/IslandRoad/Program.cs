@@ -4,7 +4,8 @@ using System.Text.Json;
 using PsyPath.UI;
 
 // Exercise the real MAUI view without an Android device.
-foreach (var (image, count, compact) in new[] { ("reason", 25, true), ("jungle", 24, true), ("night", 18, false), ("unknown", 25, true), ("reason", 0, true), ("reason", 1, true) })
+foreach (var (image, count, compact) in new[] { ("reason", 25, true), ("jungle", 24, true),
+    ("night", 23, true), ("night", 18, false), ("astral", 25, true), ("unknown", 25, true), ("reason", 0, true), ("reason", 1, true) })
 {
     var road = new IslandRoad(image, compact);
     var stops = Enumerable.Range(0, count).Select(_ => new BoxView()).ToArray();
@@ -18,6 +19,8 @@ foreach (var (image, count, compact) in new[] { ("reason", 25, true), ("jungle",
         var layer = (AbsoluteLayout)road.Content;
         var pictures = layer.Children.OfType<Image>().ToArray();
         Check(pictures.Length == 1 && Math.Abs(height - width * 3) < .01, "Road must use one original picture at 1:3, without repetition");
+        if (image == "astral")
+            Check(pictures[0].Source is FileImageSource { File: "backdrop_astral.png" }, "Astral needs its own artwork");
         foreach (var picture in pictures)
         {
             var bounds = AbsoluteLayout.GetLayoutBounds(picture);

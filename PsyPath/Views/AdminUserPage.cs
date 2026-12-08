@@ -9,7 +9,7 @@ namespace PsyPath.Views;
 public class AdminUserPage : AdminBase
 {
     readonly long id;
-    bool changingRole;
+    bool accountActionInProgress;
 
     public AdminUserPage(long id)
     {
@@ -45,9 +45,24 @@ public class AdminUserPage : AdminBase
         head.Children.Add(Ui.Text(u.GetProperty("displayName").GetString()!.ToUpperInvariant(), 18, Pal.Ink, true));
         string role = u.GetProperty("role").GetString() ?? "user";
         string caption = role switch { "admin" => "АДМИН", "manager" => "МЕНЕДЖЕР", _ => "ПОЛЬЗОВАТЕЛЬ" };
-        head.Children.Add(Ui.Text("@" + u.GetProperty("login").GetString() + "  //  " + caption, 12, Pal.Ink2, true));
+        string login = u.GetProperty("login").GetString() ?? "";
+        head.Children.Add(Ui.Text("@" + login + "  //  " + caption, 12, Pal.Ink2, true));
         head.Children.Add(Ui.Text($"Регистрация: {Date(u.GetProperty("createdAt"))}, последний вход: {Date(u.GetProperty("lastLoginAt"))}", 11, Pal.Ink2));
         stack.Children.Add(Ui.Box(head, Pal.Paper, 12));
+
+        if (r.Status != 0)
+        {
+            stack.Children.Add(ActionButton("Написать сообщение", Pal.Paper2, Pal.Ink, async () =>
+            {
+                var text = await DisplayPromptAsync($"Сообщение для @{login}", "Текст уведомления", "Отправить", "Отмена", maxLength: 2000);
+                if (string.IsNullOrWhiteSpace(text) || Api.User != owner) return;
+                var sent = await Api.MessageUser(id, text);
+                await Dlg.Alert(this, "СООБЩЕНИЕ", sent.Ok ? "Сообщение отправлено" : sent.Error);
+            }));
+            stack.Children.Add(ActionButton("Действия с аккаунтом", Pal.Paper2, Pal.Ink, () => AccountMenu(owner, login, role)));
+            if (u.TryGetProperty("islandAccess", out var access) && access.ValueKind == JsonValueKind.Object)
+                stack.Children.Add(IslandsCard(u, access, owner));
+        }
 
         if (r.Status != 0 && role is ("user" or "manager"))
         {
@@ -136,27 +151,104 @@ public class AdminUserPage : AdminBase
         Show("ПОЛЬЗОВАТЕЛЬ", stack, animate: true);
     });
 
-    // кнопка смены роли: подтверждение, запрос, перезагрузка карточки
-    Btn RoleButton(string text, Color fill, Color ink, string newRole, string title, string question, string done)
+    async Task AccountMenu(ApiUser owner, string login, string role)
+    {
+        const string delete = "Удалить аккаунт";
+        const string reset = "Сбросить пароль";
+        string[] actions = role == "admin" ? [] : [reset];
+        var choice = await DisplayActionSheet($"Действия с @{login}", "Отмена", delete, actions);
+        if (choice == reset)
+        {
+            if (!await Dlg.Confirm(this, reset,
+                    $"Подтверди, что проверил личность владельца @{login}. Передай код лично владельцу.", "Выдать код", "Отмена")
+                || Api.User != owner)
+                return;
+            var issued = await Api.IssuePasswordReset(id);
+            if (Api.User != owner) return;
+            if (!issued.Ok)
+            {
+                await Dlg.Alert(this, reset, issued.Error);
+                return;
+            }
+            string? code = issued.Body.GetProperty("code").GetString();
+            var expires = issued.Body.GetProperty("expiresAt").GetDateTimeOffset().ToLocalTime();
+            await DisplayAlert("Одноразовый код", $"{code}\n\nДействует до {expires:HH:mm} по местному времени. Код показывается один раз.", "Готово");
+            return;
+        }
+        if (choice != delete) return;
+        if (!await Dlg.Confirm(this, delete, $"Удалить аккаунт @{login} вместе с прогрессом и результатами?", "Да", "Нет"))
+            return;
+        if (Api.User != owner) return;
+        var result = await Api.AdminDeleteAccount(id);
+        if (!result.Ok)
+        {
+            await Dlg.Alert(this, "АККАУНТ", result.Error);
+            return;
+        }
+        if (Api.User != owner) return;
+        AdminStore.DiscardDeletedAccount(id);
+        if (owner.Id == id)
+        {
+            AdminStore.Forget(owner.Id);
+            Api.Logout();
+            AppState.ResetAll();
+            await SwitchRoot(new NavigationPage(new LoginPage()));
+        }
+        else await Pop();
+    }
+
+    View IslandsCard(JsonElement user, JsonElement access, ApiUser owner)
+    {
+        var box = new VerticalStackLayout { Spacing = 8 };
+        box.Children.Add(Ui.Text("ДОСТУП К ОСТРОВАМ", 12, Pal.RedInk, true));
+        box.Children.Add(Ui.Text("Остров психологии открыт всегда.", 12, Pal.Ink2));
+        var earned = user.TryGetProperty("islands", out var islands) && islands.ValueKind == JsonValueKind.Array
+            ? islands.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Number && item.TryGetInt32(out _))
+                .Select(item => item.GetInt32()).ToHashSet()
+            : new HashSet<int>();
+        foreach (var island in Islands.All.Where(island => island.Number > 1 && !island.Soon))
+        {
+            var key = island.Number.ToString(CultureInfo.InvariantCulture);
+            bool open = access.TryGetProperty(key, out var manual) && manual.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? manual.GetBoolean()
+                : earned.Contains(island.Number);
+            box.Children.Add(ActionButton($"{(open ? "Закрыть" : "Открыть")} «{island.Name}»",
+                open ? Pal.Paper2 : Pal.Violet, open ? Pal.Ink : Pal.OnAccent, async () =>
+                {
+                    if (Api.User != owner) return;
+                    var result = await Api.SetIslandAccess(id, island.Number, !open);
+                    if (result.Ok) await Load();
+                    else await Dlg.Alert(this, "ДОСТУП К ОСТРОВАМ", result.Error);
+                }));
+        }
+        return Ui.Card(box, Pal.Paper, 12);
+    }
+
+    Btn ActionButton(string text, Color fill, Color ink, Func<Task> action)
     {
         var button = new Btn(text, fill, ink, 14) { MinimumHeightRequest = 48 };
         button.Clicked += async (_, _) =>
         {
-            if (changingRole) return;
-            changingRole = true;
+            if (accountActionInProgress || Api.User?.IsAdmin != true) return;
+            accountActionInProgress = true;
             button.Enabled = false;
-            try
-            {
-                if (!await Dlg.Confirm(this, title, question, "ПОДТВЕРДИТЬ", "ОТМЕНА")) return;
-                var result = await Api.SetRole(id, newRole);
-                if (!result.Ok) { await Dlg.Alert(this, "РОЛЬ НЕ ИЗМЕНЕНА", result.Error); return; }
-                await Load();
-                await Dlg.Alert(this, "ГОТОВО", done);
-            }
-            finally { changingRole = false; button.Enabled = true; }
+            try { await action(); }
+            finally { accountActionInProgress = false; button.Enabled = true; }
         };
         return button;
     }
+
+    // кнопка смены роли: подтверждение, запрос, перезагрузка карточки
+    Btn RoleButton(string text, Color fill, Color ink, string newRole, string title, string question, string done) =>
+        ActionButton(text, fill, ink, async () =>
+        {
+            var owner = Api.User;
+            if (!await Dlg.Confirm(this, title, question, "ПОДТВЕРДИТЬ", "ОТМЕНА") || Api.User != owner) return;
+            var result = await Api.SetRole(id, newRole);
+            if (!result.Ok) { await Dlg.Alert(this, "РОЛЬ НЕ ИЗМЕНЕНА", result.Error); return; }
+            await Load();
+            await Dlg.Alert(this, "ГОТОВО", done);
+        });
 
     // результат опросника: заголовок и полоски по шкалам с их названиями из текущего контента
     static View QuizCard(JsonElement q)

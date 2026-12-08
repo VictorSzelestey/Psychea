@@ -335,6 +335,12 @@ public class PsyBot(ITelegramBotClient tg, PsyApi api, ContentStore content, Ses
         var r = await api.PushProgress(s.Token, s.P);
         s.Dirty = !r.Ok;
         if (r.Status == 401) await Expired(s);
+        if (r.Status == 409)
+        {
+            s.Dirty = false;
+            s.Lesson = null;
+            await Sync(s);
+        }
         return r.Ok;
     }
 
@@ -580,10 +586,17 @@ public class PsyBot(ITelegramBotClient tg, PsyApi api, ContentStore content, Ses
     async Task FinishLesson(ChatSession s, LessonRun run)
     {
         var c = await content.Get();
-        var result = run.Finish(s.P!, c);
+        var progress = s.P!;
+        var result = run.Finish(progress, c);
         s.Lesson = null;
         await Push(s);
-        _ = api.PostLesson(s.Token!, run.Lesson.Id, result.Accuracy, result.Mistakes, result.Xp);
+        if (s.Token == null) return;
+        if (!ReferenceEquals(progress, s.P))
+        {
+            await Edit(s, run.MessageId, E("Прогресс уроков обновился. Открой /path."), null);
+            return;
+        }
+        _ = api.PostLesson(s.Token, run.Lesson.Id, result.Accuracy, result.Mistakes, result.Xp, progress.LessonProgressVersion);
 
         var next = Game.Path(s.P!, c).FirstOrDefault(x => x.State == LessonState.Current);
         var buttons = new List<InlineKeyboardButton>();

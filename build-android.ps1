@@ -61,6 +61,13 @@ try {
         "-p:PublishDir=$publishDirectory",
         "-p:AndroidSdkDirectory=$($settings.AndroidSdkDirectory)",
         "-p:JavaSdkDirectory=$($settings.JavaSdkDirectory)")
+    if ($settings.PsyPathApiUrl) {
+        $apiUri = [Uri]$settings.PsyPathApiUrl
+        if (-not $apiUri.IsAbsoluteUri -or $apiUri.Scheme -ne 'https') {
+            throw 'Set PsyPathApiUrl to the HTTPS API URL.'
+        }
+        $arguments += "-p:PsyPathApiUrl=$($settings.PsyPathApiUrl)"
+    }
     & $settings.DotnetExecutable @arguments
     if ($LASTEXITCODE -ne 0) { throw "Android publish failed (exit $LASTEXITCODE)." }
     $apk = Join-Path $publishDirectory 'com.psypath.app-Signed.apk'

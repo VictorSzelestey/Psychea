@@ -10,6 +10,8 @@ internal sealed class CapybaraLoader : SKCanvasView
 {
     static readonly SKColor Fur = new(204, 125, 45);
     static readonly SKColor Dark = new(83, 56, 28);
+    // В крайнем кадре морда доходит до 14.15. Оставляем запас для неё и сглаженных краёв.
+    static readonly SKRect Frame = new(-.35f, -.3f, 14.6f, 8.3f);
     readonly Stopwatch clock = new();
     IDispatcherTimer? timer;
 
@@ -52,8 +54,9 @@ internal sealed class CapybaraLoader : SKCanvasView
         base.OnPaintSurface(e);
         var canvas = e.Surface.Canvas;
         canvas.Clear(SKColors.Transparent);
-        float scale = Math.Min(e.Info.Width / 14f, e.Info.Height / 8f);
-        canvas.Translate((e.Info.Width - 14 * scale) / 2, (e.Info.Height - 8 * scale) / 2);
+        float scale = Math.Min(e.Info.Width / Frame.Width, e.Info.Height / Frame.Height);
+        canvas.Translate((e.Info.Width - Frame.Width * scale) / 2 - Frame.Left * scale,
+            (e.Info.Height - Frame.Height * scale) / 2 - Frame.Top * scale);
         canvas.Scale(scale);
         using var paint = new SKPaint { IsAntialias = true };
 

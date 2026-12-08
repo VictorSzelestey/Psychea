@@ -37,8 +37,8 @@ public class PsyApi(string baseUrl)
     public Task<ApiResult> PushProgress(string token, ProgressData p) =>
         SendRaw(token, HttpMethod.Put, "/api/me/progress", JsonSerializer.Serialize(p));
 
-    public Task<ApiResult> PostLesson(string token, string lessonId, int accuracy, int mistakes, int xp) =>
-        Send(token, HttpMethod.Post, "/api/me/lessons", new { lessonId, accuracy, mistakes, xp });
+    public Task<ApiResult> PostLesson(string token, string lessonId, int accuracy, int mistakes, int xp, long lessonProgressVersion) =>
+        Send(token, HttpMethod.Post, "/api/me/lessons", new { lessonId, accuracy, mistakes, xp, lessonProgressVersion });
 
     public Task<ApiResult> PostQuestionnaire(string token, string questionnaireId, string headline, object scores) =>
         Send(token, HttpMethod.Post, "/api/me/questionnaires", new { questionnaireId, headline, scores });

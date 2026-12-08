@@ -63,6 +63,7 @@ public static class RoleAuthorization
         services.AddSingleton<IAuthorizationHandler, CurrentRoleHandler>();
         services.AddAuthorizationBuilder()
             .AddPolicy("admin", p => p.RequireAuthenticatedUser().AddRequirements(new CurrentRoleRequirement("admin")))
+            .AddPolicy("account", p => p.RequireAuthenticatedUser().AddRequirements(new CurrentRoleRequirement("user", "manager", "admin")))
             .AddPolicy("content", p => p.RequireAuthenticatedUser().AddRequirements(new CurrentRoleRequirement("admin", "manager")));
         return services;
     }

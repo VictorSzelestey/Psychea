@@ -306,7 +306,19 @@ internal sealed class MenuButton : Grid
 
 internal sealed class MapTabBar : Border
 {
-    public MapTabBar((string Title, string Icon, Type Page)[] tabs, Type activePage, MapPalette palette, bool sea, Action<int> select)
+    const string SelectionAnimation = "tabSelection";
+    const double CompactWidth = 48;
+    const double IconSize = 22;
+    const double LabelSpacing = 6;
+    readonly Grid row = new() { ColumnSpacing = 3 };
+    readonly (RoundRectangle Highlight, HorizontalStackLayout Content, Label Title)[] faces;
+    readonly double[] expansion;
+    double[]? pendingExpansion;
+
+    public int SelectedIndex { get; }
+
+    public MapTabBar((string Title, string Icon, Type Page)[] tabs, Type activePage, MapPalette palette, bool sea,
+        Action<int, double[]> select)
     {
         BackgroundColor = palette.Navigation;
         Stroke = new SolidColorBrush(palette.Outline);
@@ -316,29 +328,51 @@ internal sealed class MapTabBar : Border
         MaximumWidthRequest = 608;
         HorizontalOptions = LayoutOptions.Fill;
 
-        var row = new Grid { ColumnSpacing = 3 };
+        SelectedIndex = Math.Max(0, Array.FindIndex(tabs, tab => tab.Page == activePage));
+        expansion = new double[tabs.Length];
+        expansion[SelectedIndex] = 1;
+        faces = new (RoundRectangle, HorizontalStackLayout, Label)[tabs.Length];
         for (int i = 0; i < tabs.Length; i++)
         {
-            var (title, asset, page) = tabs[i];
-            bool selected = page == activePage;
+            var (title, asset, _) = tabs[i];
+            bool selected = i == SelectedIndex;
             int index = i;
-            var icon = new Image { Source = asset, WidthRequest = 20, HeightRequest = 20, HorizontalOptions = LayoutOptions.Center };
-            var (fill, ink) = sea ? palette.SeaTab(i) :
-                (selected ? Pal.Surface(palette.Primary, .15f) : Colors.Transparent, selected ? palette.Primary : palette.Muted);
-            var label = MapMenu.Label(title, 11, ink);
-            label.LineBreakMode = LineBreakMode.TailTruncation;
+            var icon = new Image
+            {
+                Source = asset, WidthRequest = IconSize, HeightRequest = IconSize,
+                VerticalOptions = LayoutOptions.Center
+            };
+            var label = MapMenu.Label(title, 13, palette.Ink, "BodyBold");
             label.MaxLines = 1;
-            var stack = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
-            stack.Children.Add(icon);
-            stack.Children.Add(label);
-            var face = palette.Pill(stack, fill);
-            face.StrokeThickness = sea && selected ? 2 : 0;
-            if (sea && selected) face.Stroke = new SolidColorBrush(ink);
-            var button = new MenuButton(face, title, () => select(index), palette.Primary);
+            label.LineBreakMode = LineBreakMode.TailTruncation;
+            label.IsVisible = false;
+            var content = new HorizontalStackLayout
+            {
+                HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+                Children = { icon, label }
+            };
+            var highlight = new RoundRectangle
+            {
+                Fill = new SolidColorBrush(sea
+                    ? Pal.Surface(palette.SeaTab(i).Fill, .50f)
+                    : Pal.Surface(palette.Primary, .26f)),
+                Stroke = new SolidColorBrush(palette.Primary.WithAlpha(.52f)),
+                StrokeThickness = 1,
+                CornerRadius = new CornerRadius(24),
+                Margin = new Thickness(2),
+                Opacity = expansion[i]
+            };
+            faces[i] = (highlight, content, label);
+            var layers = new Grid { IsClippedToBounds = true, Children = { highlight, content } };
+            var face = new Border { Content = layers, StrokeThickness = 0 };
+            var button = new MenuButton(face, title, () =>
+            {
+                if (!selected) select(index, (double[])expansion.Clone());
+            }, palette.Primary, radius: 24);
+            Color ink = sea ? palette.Ink : selected ? palette.Primary : palette.Muted;
             void SetTint(bool hovered)
             {
                 var tint = !sea && hovered && !selected ? palette.Ink : ink;
-                label.TextColor = tint;
 #if ANDROID
                 if (icon.Handler?.PlatformView is Android.Widget.ImageView image)
                     image.SetColorFilter(tint.ToPlatform());
@@ -353,6 +387,67 @@ internal sealed class MapTabBar : Border
             row.Children.Add(button);
         }
         Content = row;
+        row.SizeChanged += (_, _) =>
+        {
+            LayoutTabs();
+            StartWhenReady();
+        };
+        row.Loaded += (_, _) => StartWhenReady();
+        Unloaded += (_, _) =>
+        {
+            pendingExpansion = null;
+            row.AbortAnimation(SelectionAnimation);
+            SetExpansion(expansion, 1);
+        };
+    }
+
+    public void AnimateFrom(double[] previous)
+    {
+        row.AbortAnimation(SelectionAnimation);
+        bool animate = !Anim.Reduced && previous[SelectedIndex] < .99;
+        pendingExpansion = animate ? previous : null;
+        SetExpansion(previous, animate ? 0 : 1);
+        StartWhenReady();
+    }
+
+    void StartWhenReady()
+    {
+        if (pendingExpansion is not { } previous || !row.IsLoaded || row.Width <= 0) return;
+        pendingExpansion = null;
+        new Animation(progress => SetExpansion(previous, progress))
+            .Commit(row, SelectionAnimation, 16, 260, Easing.CubicOut);
+    }
+
+    void SetExpansion(double[] previous, double progress)
+    {
+        for (int i = 0; i < expansion.Length; i++)
+        {
+            double target = i == SelectedIndex ? 1 : 0;
+            expansion[i] = previous[i] + (target - previous[i]) * progress;
+        }
+        LayoutTabs();
+    }
+
+    void LayoutTabs()
+    {
+        if (row.Width <= 0) return;
+        double width = Math.Max(0, row.Width - row.ColumnSpacing * (faces.Length - 1));
+        double extra = Math.Clamp(width - CompactWidth * faces.Length, 0, 120);
+        double compact = (width - extra) / faces.Length;
+        double labelWidth = Math.Max(0, compact + extra - IconSize - LabelSpacing - 12);
+        for (int i = 0; i < faces.Length; i++)
+        {
+            double open = expansion[i];
+            double tabWidth = compact + extra * open;
+            row.ColumnDefinitions[i].Width = new GridLength(tabWidth);
+            var (highlight, content, title) = faces[i];
+            highlight.Opacity = open;
+            content.Spacing = LabelSpacing * open;
+            // Подпись проявляется, когда для неё уже освободилось место.
+            title.Opacity = Math.Clamp((open - .55) / .45, 0, 1);
+            title.IsVisible = open > .01;
+            title.MaximumWidthRequest = labelWidth * open;
+        }
     }
 }
 

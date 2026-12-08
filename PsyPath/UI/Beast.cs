@@ -43,28 +43,28 @@ public class Beast : GraphicsView
     {
         [Temper.Sanguine] = new(new Move[]
         {
-            new("monkey_hop.png", 20, "monkey_hop_blink.png"),
-            new("monkey_tail.png", 30, "monkey_tail_blink.png"),
-            new("monkey_blink.png", 50)
+            new("monkey_hop.webp", 20, "monkey_hop_blink.webp"),
+            new("monkey_tail.webp", 30, "monkey_tail_blink.webp"),
+            new("monkey_blink.webp", 50)
         }, Even(80)),
         [Temper.Choleric] = new(new Move[]
         {
-            new("bull_blink.png", 50),
-            new("bull_tail.png", 30),
-            new("bull_snort.png", 20)
+            new("bull_blink.webp", 50),
+            new("bull_tail.webp", 30),
+            new("bull_snort.webp", 20)
         }, Even(80)),
         [Temper.Phlegmatic] = new(new Move[]
         {
-            new("elephant_blink.png", 30),
-            new("elephant_combined.png", 40),
-            new("elephant_tail.png", 30)
+            new("elephant_blink.webp", 30),
+            new("elephant_combined.webp", 40),
+            new("elephant_tail.webp", 30)
         }, Even(62)), // 16 кадров/с
         // у зайца кадры разной длины: так задано в паке анимаций
         [Temper.Melancholic] = new(new Move[]
         {
-            new("rabbit_blink.png", 50),
-            new("rabbit_tap.png", 30, "rabbit_tap_blink.png"),
-            new("rabbit_ear.png", 20, "rabbit_ear_blink.png")
+            new("rabbit_blink.webp", 50),
+            new("rabbit_tap.webp", 30, "rabbit_tap_blink.webp"),
+            new("rabbit_ear.webp", 20, "rabbit_ear_blink.webp")
         }, new[] { 80, 80, 80, 80, 96, 64, 80, 48, 32, 64, 16, 80, 144, 96, 80, 80, 32, 48, 48, 72, 120, 80, 80, 80, 240 })
     };
 

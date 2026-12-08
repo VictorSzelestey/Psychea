@@ -6,6 +6,7 @@ namespace PsyPath.Models;
 public class LessonsFile
 {
     public List<Section> Sections { get; set; } = new();
+    public List<string> ExcludedBundledEntries { get; set; } = new();
 }
 
 public class Section
@@ -171,6 +172,8 @@ public class QHistoryItem
     public string Date { get; set; } = "";
     public string Headline { get; set; } = "";
     public List<string> Lines { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TemperamentDescription { get; set; }
 }
 
 public class RatingFile
@@ -207,6 +210,7 @@ public class SectionUnlock
 public class RefFile
 {
     public List<RefEntry> Entries { get; set; } = new();
+    public List<string> ExcludedBundledEntries { get; set; } = new();
 }
 
 public class RefEntry
@@ -214,11 +218,14 @@ public class RefEntry
     public string Term { get; set; } = "";
     public string Short { get; set; } = "";
     public string Text { get; set; } = "";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceLessonId { get; set; }
 }
 
 public class ProgressData
 {
     public string? AdminRevision { get; set; }
+    public long LessonProgressVersion { get; set; }
     public bool Onboarded { get; set; }
     public int DailyGoalMin { get; set; } = 10;
     public string Role { get; set; } = "";   // ← вот эта строка новая
@@ -261,9 +268,11 @@ public class ProgressData
     public List<string> DailyDone { get; set; } = new();
 
     // открытые острова (Islands.All, кроме первого — он открыт всегда) и те, у которых карта уже показала,
-    // как падает замок. Открытый остров не закрывается
+    // как падает замок. Заработанные открытия хранятся отдельно от решений администратора.
     public List<int> Islands { get; set; } = new();
     public List<int> IslandsShown { get; set; } = new();
+    public Dictionary<int, bool> AdminIslandAccess { get; set; } = new();
+    public long AdminIslandAccessVersion { get; set; }
 
     // Лучшее время в миллисекундах. Наличие записи также отмечает выдачу сундука.
     public Dictionary<string, long> DungeonRecords { get; set; } = new();

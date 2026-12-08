@@ -22,8 +22,6 @@ public class AdminUsersPage : AdminBase
         }
         var r = await Api.AdminUsers(page);
         if (cancel.IsCancellationRequested) return;
-        var summary = await Api.AdminSummary();
-        if (cancel.IsCancellationRequested) return;
         RetryOffline(r, Load);
         if (Api.User?.IsAdmin != true) { Show("ПОЛЬЗОВАТЕЛИ", Message("Нет доступа")); return; }
         if (!r.Ok)
@@ -57,11 +55,6 @@ public class AdminUsersPage : AdminBase
             stack.Children.Add(card);
         }
         stack.Children.Insert(0, Message(r.Error));
-        if (summary.Ok)
-        {
-            var o = summary.Body;
-            stack.Children.Insert(0, Message($"Всего {o.GetProperty("users")} · Администраторы {o.GetProperty("admins")} · Менеджеры {o.GetProperty("managers")}"));
-        }
         if (page > 0) stack.Children.Add(Form.Link("◀ Предыдущая", Pal.Ink, () => ChangePage(-1)));
         if (count == 25) stack.Children.Add(Form.Link("Следующая ▶", Pal.Ink, () => ChangePage(1)));
         Show("ПОЛЬЗОВАТЕЛИ", stack, animate: true);

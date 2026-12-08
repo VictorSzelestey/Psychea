@@ -5,9 +5,49 @@ namespace PsyPath.Api;
 
 public record MetricEdit(Guid Operation, DateTime Revision, double? Rating, int? TotalXp);
 public record StaffMessage(string Login, string Text);
+public record UserMessage(string? Text);
+public record IslandAccessEdit(bool? Open);
 
 public static class AdminActions
 {
+    public static async Task<IResult> SetIslandAccess(long id, int island, IslandAccessEdit edit,
+        NpgsqlDataSource db, CancellationToken cancel)
+    {
+        if (island is < 2 or > 4 || edit.Open is not bool open)
+            return Errors.Bad("Укажи остров 2–4 и статус доступа");
+        await using var cmd = db.CreateCommand("""
+            update psypath.progress
+            set data = data || jsonb_build_object(
+                'AdminIslandAccess', coalesce(data->'AdminIslandAccess', '{}'::jsonb) || jsonb_build_object($2::text, $3::boolean),
+                'AdminIslandAccessVersion', coalesce((data->>'AdminIslandAccessVersion')::bigint, 0) + 1)
+            where user_id = $1
+            """);
+        cmd.Parameters.AddWithValue(id);
+        cmd.Parameters.AddWithValue(island.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue(open);
+        return await cmd.ExecuteNonQueryAsync(cancel) == 1
+            ? Results.NoContent()
+            : Errors.NotFound("Пользователь не найден");
+    }
+
+    public static Task<IResult> DeleteAccount(long id, ClaimsPrincipal me, NpgsqlDataSource db, CancellationToken cancel) =>
+        MeEndpoints.RemoveAccount(id, me.UserId(), db, cancel);
+
+    public static async Task<IResult> MessageUser(long id, UserMessage message, NpgsqlDataSource db, CancellationToken cancel)
+    {
+        string? text = message.Text?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > 2000)
+            return Errors.Bad("Укажи сообщение до 2000 символов");
+        await using var cmd = db.CreateCommand("""
+            insert into psypath.inbox(recipient,message) select id,$2 from psypath.users where id=$1
+            """);
+        cmd.Parameters.AddWithValue(id);
+        cmd.Parameters.AddWithValue(text);
+        return await cmd.ExecuteNonQueryAsync(cancel) == 1
+            ? Results.NoContent()
+            : Errors.NotFound("Получатель не найден");
+    }
+
     public static async Task<IResult> Edit(long id, MetricEdit edit, ClaimsPrincipal me, NpgsqlDataSource db)
     {
         if (edit.Operation == Guid.Empty || edit.Revision.Kind != DateTimeKind.Utc ||

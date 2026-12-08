@@ -1,6 +1,6 @@
 namespace PsyPath.UI;
 
-// дорога острова поверх фона темы: картинка road_<Image>.png (ширина к высоте 1:3), по дороге снизу вверх —
+// дорога острова поверх фона темы: картинка в пропорциях 1:3, по дороге снизу вверх —
 // остановки с уроками. Подписи разделов привязаны к первой остановке, а у закрытых уроков есть подсказки.
 public class IslandRoad : ContentView
 {
@@ -30,6 +30,16 @@ public class IslandRoad : ContentView
             0.536f, 0.6274f, 0.517f, 0.6463f, 0.56f, 0.6723f, 0.481f, 0.6886f, 0.387f, 0.6957f, 0.296f, 0.7061f, 0.222f, 0.7262f, 0.213f, 0.7569f,
             0.284f, 0.7778f, 0.377f, 0.7864f, 0.471f, 0.7934f, 0.541f, 0.8124f, 0.515f, 0.843f, 0.449f, 0.8654f, 0.358f, 0.8755f, 0.262f, 0.8796f
         },
+        ["astral"] = new[]
+        {
+            0.55f, 0.123f, 0.63f, 0.14f, 0.69f, 0.157f, 0.67f, 0.168f, 0.59f, 0.176f, 0.43f, 0.189f, 0.30f, 0.202f,
+            0.24f, 0.222f, 0.225f, 0.241f, 0.305f, 0.26f, 0.45f, 0.274f, 0.61f, 0.286f, 0.72f, 0.299f, 0.74f, 0.318f,
+            0.70f, 0.335f, 0.595f, 0.359f, 0.49f, 0.377f, 0.36f, 0.393f, 0.256f, 0.411f, 0.227f, 0.429f, 0.30f, 0.451f,
+            0.445f, 0.463f, 0.60f, 0.475f, 0.735f, 0.493f, 0.761f, 0.515f, 0.703f, 0.534f, 0.58f, 0.548f, 0.398f, 0.563f,
+            0.316f, 0.577f, 0.284f, 0.593f, 0.335f, 0.617f, 0.386f, 0.64f, 0.448f, 0.661f, 0.613f, 0.678f, 0.682f, 0.693f,
+            0.677f, 0.709f, 0.615f, 0.725f, 0.491f, 0.746f, 0.385f, 0.765f, 0.334f, 0.784f, 0.338f, 0.802f, 0.426f, 0.827f,
+            0.56f, 0.842f, 0.665f, 0.856f, 0.677f, 0.871f, 0.58f, 0.887f
+        },
         ["night"] = new[]
         {
             0.56f, 0.177f, 0.574f, 0.2001f, 0.481f, 0.2102f, 0.388f, 0.2186f, 0.297f, 0.2307f, 0.235f, 0.2544f, 0.265f, 0.2829f, 0.354f, 0.2958f,
@@ -54,8 +64,9 @@ public class IslandRoad : ContentView
     public IslandRoad(string image, bool compact = false)
     {
         this.compact = compact;
-        line = Lines.TryGetValue(image, out var l) ? l : Lines["reason"];
-        var picture = new Image { Source = $"road_{(Lines.ContainsKey(image) ? image : "reason")}.png", Aspect = Aspect.AspectFit };
+        var artwork = Lines.ContainsKey(image) ? image : "reason";
+        line = Lines[artwork];
+        var picture = new Image { Source = artwork == "astral" ? "backdrop_astral.png" : $"road_{artwork}.png", Aspect = Aspect.AspectFit };
         AbsoluteLayout.SetLayoutFlags(picture, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.All);
         AbsoluteLayout.SetLayoutBounds(picture, new Rect(0, 0, 1, 1));
         // нажатие мимо остановок закрывает подсказку
@@ -152,6 +163,7 @@ public class IslandRoad : ContentView
         const double gap = 4;
         double preferredWidth = Math.Min(128, width / 2);
         double right = stop.Right + gap;
+        double left = stop.Left - gap;
         double below = stop.Bottom + gap;
         var heights = new Dictionary<double, double>();
         var best = Bounds(Math.Clamp(stop.Center.X - preferredWidth / 2, 0, width - preferredWidth), below, preferredWidth);
@@ -165,6 +177,13 @@ public class IslandRoad : ContentView
                 double labelHeight = HeightAt(sideWidth);
                 foreach (double y in new[] { stop.Center.Y - labelHeight / 2, stop.Top, stop.Bottom - labelHeight, stop.Center.Y })
                     if (Try(Bounds(right, y, sideWidth))) return best;
+            }
+            sideWidth = Math.Min(labelWidth, left);
+            if (sideWidth >= 64)
+            {
+                double labelHeight = HeightAt(sideWidth);
+                foreach (double y in new[] { stop.Center.Y - labelHeight / 2, stop.Top, stop.Bottom - labelHeight })
+                    if (Try(Bounds(left - sideWidth, y, sideWidth))) return best;
             }
 
             // Под кружком сначала пробуем центр, затем ближайшие свободные места по бокам.

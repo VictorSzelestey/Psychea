@@ -15,6 +15,8 @@ public class QuestionnairePage : BasePage
     int index;
     bool locked;
     Beast? beast;
+    bool visible;
+    bool sharing;
     // кнопка «◀ НАЗАД» открытого вопроса: системная «Назад» делает то же, а не закрывает опросник
     Func<Task>? stepBack;
 
@@ -23,6 +25,24 @@ public class QuestionnairePage : BasePage
         this.quiz = quiz;
         LoadDraft();
         ShowIntro();
+    }
+
+    internal QuestionnairePage(QHistoryItem attempt) : base(true)
+    {
+        quiz = new Questionnaire { Id = attempt.Id, Title = attempt.Title };
+        var stack = ResultStack();
+        var card = ResultCard();
+        card.Children.Add(Ui.Text(attempt.Date, 12, Pal.Ink2));
+        string? description = AppState.IsTemperamentQuiz(attempt.Id) ? AppState.TemperamentDescription(attempt) : null;
+        bool temperament = AppState.IsTemperamentQuiz(attempt.Id) &&
+            (description != null || AppState.TemperOf(attempt.Headline) != null);
+        if (temperament) AddTemperament(card, attempt.Headline, description);
+        else card.Children.Add(Ui.Text(attempt.Headline, 14, Pal.Ink, true));
+        foreach (var line in attempt.Lines) card.Children.Add(Ui.Text("▸ " + line, 12));
+        stack.Children.Add(card);
+        if (temperament) stack.Children.Add(ShareResult(card, attempt.Headline, true));
+        stack.Children.Add(DoneButton());
+        SetBody(Wrap(new ScrollView { Content = stack }));
     }
 
     // незаконченное прохождение на этом телефоне: номер вопроса, ответы и порядок вариантов.
@@ -64,8 +84,16 @@ public class QuestionnairePage : BasePage
 
     protected override Music.Zone MusicZone => Music.Zone.Quiz;
 
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        visible = true;
+        if (!sharing) beast?.Start();
+    }
+
     protected override void OnDisappearing()
     {
+        visible = false;
         base.OnDisappearing();
         beast?.Stop();
     }
@@ -275,41 +303,22 @@ public class QuestionnairePage : BasePage
         AppState.SaveResult(quiz, res);
 
         Sound.Play("win");
-        var stack = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(18, 10, 18, 30) };
-        // карточка-итог для «Поделиться»: название, главный вывод, шкалы
-        var card = new VerticalStackLayout { Spacing = 10, Padding = new Thickness(0, 0, 0, 6), BackgroundColor = Pal.Paper };
-        card.Children.Add(new Heading("РЕЗУЛЬТАТ", 24));
-        card.Children.Add(Ui.Text(quiz.Title.ToUpperInvariant(), 12, Pal.Ink2, true));
+        var stack = ResultStack();
+        var card = ResultCard();
         stack.Children.Add(card);
 
-        // животное своего темперамента; у смешанного итога — по ведущему типу
-        if (AppState.IsTemperamentQuiz(quiz.Id) && AppState.TemperOf(res.Headline) is Temper kind)
-        {
-            beast = new Beast(kind, 150);
-            card.Children.Add(beast);
-            beast.Start();
-        }
+        bool temperament = AppState.IsTemperamentQuiz(quiz.Id) && (res.Main != null || res.TypeTitle.Length > 0);
+        if (temperament) AddTemperament(card, res.Headline, res.Main?.Scale.Description ?? res.TypeText);
 
-        if (res.Main != null) DominantView(card, stack, res);
-        else ScalesView(card, res);
+        if (res.Main != null) DominantView(card, stack, res, temperament);
+        else ScalesView(card, res, temperament);
         card.Children.Add(Ui.Text("ПСИХЕЯ // УЧЕБНЫЙ ОПРОСНИК, НЕ ДИАГНОЗ", 10, Pal.Ink2, true, TextAlignment.Center));
 
         if (!string.IsNullOrEmpty(quiz.Disclaimer))
             stack.Children.Add(Ui.Text(quiz.Disclaimer, 11, Pal.Ink2));
 
-        var done = new Btn("ГОТОВО", Pal.Violet, Pal.OnAccent);
-        done.Clicked += async (s, e) => await Pop();
-        stack.Children.Add(done);
-
-        stack.Children.Add(Form.Link("ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ", Pal.TealInk, async () =>
-        {
-            // на картинке животное в спокойной позе, а не посреди прыжка
-            beast?.Stop();
-            bool shared = await ShareCard.Share(card, "Психея: " + quiz.Title);
-            beast?.Start();
-            if (!shared)
-                await Dlg.Alert(this, "НЕ ВЫШЛО", "Не удалось сделать картинку. Попробуй ещё раз.");
-        }, TextAlignment.Center));
+        stack.Children.Add(DoneButton());
+        stack.Children.Add(ShareResult(card, res.Headline, temperament));
 
         await SwapBody(Wrap(new ScrollView { Content = stack }));
 
@@ -319,11 +328,61 @@ public class QuestionnairePage : BasePage
         if (days > 0) StreakBurst.Show(Root, days);
     }
 
+    static VerticalStackLayout ResultStack() => new() { Spacing = 14, Padding = new Thickness(18, 10, 18, 30) };
+
+    VerticalStackLayout ResultCard()
+    {
+        var card = new VerticalStackLayout { Spacing = 10, Padding = new Thickness(0, 0, 0, 6), BackgroundColor = Pal.Paper };
+        card.Children.Add(new Heading("РЕЗУЛЬТАТ", 24));
+        card.Children.Add(Ui.Text(quiz.Title.ToUpperInvariant(), 12, Pal.Ink2, true));
+        return card;
+    }
+
+    void AddTemperament(VerticalStackLayout card, string title, string? about)
+    {
+        if (AppState.TemperOf(title) is Temper kind)
+        {
+            beast = new Beast(kind, 150);
+            card.Children.Add(beast);
+            if (visible) beast.Start();
+        }
+        card.Children.Add(Ui.Text($"Твой темперамент: {title}", 20, Pal.Ink, true, TextAlignment.Center));
+        if (!string.IsNullOrWhiteSpace(about))
+            card.Children.Add(Ui.Text(about, 14, Pal.Ink, align: TextAlignment.Center));
+    }
+
+    Btn DoneButton()
+    {
+        var done = new Btn("ГОТОВО", Pal.Violet, Pal.OnAccent);
+        done.Clicked += async (_, _) => await Pop();
+        return done;
+    }
+
+    View ShareResult(View card, string headline, bool temperament) =>
+        Form.Link(temperament ? "Поделиться темпераментом" : "ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ", Pal.TealInk, async () =>
+        {
+            if (sharing) return;
+            sharing = true;
+            beast?.Stop();
+            try
+            {
+                string title = temperament ? $"Психея: мой темперамент — {headline}" : "Психея: " + quiz.Title;
+                if (!await ShareCard.Share(card, title) && visible)
+                    await Dlg.Alert(this, "НЕ ВЫШЛО", "Не удалось сделать картинку. Попробуй ещё раз.");
+            }
+            finally
+            {
+                sharing = false;
+                if (visible) beast?.Start();
+            }
+        }, TextAlignment.Center);
+
     // в карточку для картинки — вывод и шкалы, подробности — ниже на экране
-    void DominantView(VerticalStackLayout card, VerticalStackLayout stack, QOutcome res)
+    void DominantView(VerticalStackLayout card, VerticalStackLayout stack, QOutcome res, bool temperament)
     {
         var main = res.Main!.Scale;
-        card.Children.Add(Ui.Text(main.Name.ToUpperInvariant(), 30, Pal.RedInk, true, TextAlignment.Center));
+        if (!temperament)
+            card.Children.Add(Ui.Text(main.Name.ToUpperInvariant(), 30, Pal.RedInk, true, TextAlignment.Center));
         card.Children.Add(Ui.Text(main.Tagline, 14, Pal.Ink2, true, TextAlignment.Center));
 
         double sum = Math.Max(1, res.Scores.Sum(x => x.Value));
@@ -338,7 +397,7 @@ public class QuestionnairePage : BasePage
         if (!string.IsNullOrEmpty(blend))
             stack.Children.Add(Ui.Card(Ui.Text(blend, 13), Pal.Amber, 12));
 
-        stack.Children.Add(Ui.Card(Ui.Text(main.Description, 14), Pal.Paper2, 12));
+        if (!temperament) stack.Children.Add(Ui.Card(Ui.Text(main.Description, 14), Pal.Paper2, 12));
         if (main.Strengths.Count > 0) stack.Children.Add(Ui.Bullets("СИЛЬНЫЕ СТОРОНЫ", main.Strengths));
         if (main.WatchOut.Count > 0) stack.Children.Add(Ui.Bullets("НА ЧТО ОБРАТИТЬ ВНИМАНИЕ", main.WatchOut));
         if (main.StudyTips.Count > 0) stack.Children.Add(Ui.Bullets("КАК ТЕБЕ УЧИТЬСЯ", main.StudyTips));
@@ -346,9 +405,9 @@ public class QuestionnairePage : BasePage
             stack.Children.Add(Ui.Bullets("ЧТО ПОДОЙДЁТ В ПСИХОЛОГИИ", new[] { main.PsychFit }));
     }
 
-    void ScalesView(VerticalStackLayout stack, QOutcome res)
+    void ScalesView(VerticalStackLayout stack, QOutcome res, bool temperament)
     {
-        if (res.TypeTitle.Length > 0)
+        if (!temperament && res.TypeTitle.Length > 0)
         {
             stack.Children.Add(Ui.Text(res.TypeTitle.ToUpperInvariant(), 30, Pal.RedInk, true, TextAlignment.Center));
             stack.Children.Add(Ui.Text(res.TypeText, 14, Pal.Ink2, false, TextAlignment.Center));
