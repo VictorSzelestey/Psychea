@@ -6,9 +6,9 @@ Directory.CreateDirectory(output);
 
 byte[] Render(LessonShareResult result)
 {
-    using var mascot = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "share_mascot.png"));
-    using var regular = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "regular.ttf"));
-    using var bold = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "bold.ttf"));
+    using var mascot = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "share_mascot.webp"));
+    using var regular = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Nunito-Regular.ttf"));
+    using var bold = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Nunito-ExtraBold.ttf"));
     return LessonShareCardRenderer.Render(result, mascot, regular, bold);
 }
 

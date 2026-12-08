@@ -4,20 +4,20 @@ using PsyPath.UI;
 namespace PsyPath.Services;
 
 // остров на главной: разделы уроков, тема и картинка. Number — порядок открытия.
-// Image — картинки island_<Image>.png и island_<Image>_gray.png, Box — где остров на карте (доли её стороны),
+// Image — картинки island_<Image>.webp и island_<Image>_gray.webp, Box — где остров на карте (доли её стороны),
 // Decor — чем украшены кружки уроков на острове. Soon — остров показан, но пока закрыт для всех
 public record Island(int Number, string Name, string Image, int[] Sections, string Theme, Rect Box, string Decor, bool Soon = false);
 
 // четыре острова вместо общего списка разделов: открыт первый, следующий — когда пройдены все уроки предыдущего.
-// Открытый остров не закрывается, даже если рейтинг упал, и сохраняет оформление внутри острова
+// Заработанные открытия сохраняются, а администратор может отдельно изменить доступ к острову.
 public static class Islands
 {
     public static readonly Island[] All =
     {
-        new(1, "Остров психологии", "reason", new[] { 1, 2, 13, 14 }, "lilac", new Rect(0.16, 0.754, 0.44, 0.233), "crystal"),
+        new(1, "Остров психологии", "reason", new[] { 1, 2, 13 }, "lilac", new Rect(0.16, 0.754, 0.44, 0.233), "crystal"),
         new(2, "Джунгли физиологии", "jungle", new[] { 17, 18, 19 }, "jungle", new Rect(0.4, 0.506, 0.44, 0.233), "vine"),
-        new(3, "Остров ночи", "night", new[] { 15, 16 }, "cosmo", new Rect(0.16, 0.258, 0.44, 0.233), "star"),
-        new(4, "Астрал", "astral", Array.Empty<int>(), "astral", new Rect(0.4, 0.01, 0.44, 0.233), "gold", Soon: true)
+        new(3, "Остров зависимостей", "night", new[] { 20, 21, 22 }, "cosmo", new Rect(0.16, 0.258, 0.44, 0.233), "star"),
+        new(4, "Астрал", "astral", new[] { 14, 15, 16 }, "astral", new Rect(0.37, 0.002, 0.50, 0.251), "gold")
     };
 
     // остров, на котором сейчас игрок; null — карта. Не сохраняется: приложение открывается на карте
@@ -25,34 +25,26 @@ public static class Islands
 
     public static Island? Find(int number) => All.FirstOrDefault(i => i.Number == number);
 
-    // разделы острова в порядке lessons.json. Раздел, которого нет ни на одном острове (новый из админки),
-    // попадает на последний открываемый остров, чтобы уроки не пропали с главной
-    public static List<Section> SectionsOf(Island island)
-    {
-        var last = All.Last(i => !i.Soon);
-        return AppState.Lessons.Sections
-            .Where(s => island.Sections.Contains(s.Id) || (island == last && !All.Any(i => i.Sections.Contains(s.Id))))
-            .ToList();
-    }
+    // На каждой тропе только разделы её программы и в заданном островом порядке.
+    public static List<Section> SectionsOf(Island island) =>
+        island.Sections.SelectMany(id => AppState.Lessons.Sections.Where(section => section.Id == id).Take(1)).ToList();
 
     public static List<Lesson> LessonsOf(Island island) => SectionsOf(island).SelectMany(s => s.Lessons).ToList();
+
+    // В Джунглях уровень рейтинга не подменяет прохождение уроков новой программы.
+    public static bool IsMastered(Island island, Lesson lesson) => island.Number != 2 && AppState.IsMastered(lesson);
+
+    public static bool IsPassed(Island island, Lesson lesson) => AppState.IsDone(lesson) || IsMastered(island, lesson);
 
     public static bool Finished(Island island)
     {
         var lessons = LessonsOf(island);
-        return lessons.Count > 0 && lessons.All(AppState.IsPassed);
-    }
-
-    // админ открывает остров без прохождения: замок упадёт при следующем показе карты
-    public static void OpenByAdmin(Island island)
-    {
-        if (island.Soon || IsOpen(island)) return;
-        AppState.P.Islands.Add(island.Number);
-        AppState.Save();
+        return lessons.Count > 0 && lessons.All(lesson => IsPassed(island, lesson));
     }
 
     public static bool IsOpen(Island island) =>
-        !island.Soon && (island.Number == 1 || AppState.P.Islands.Contains(island.Number));
+        !island.Soon && (island.Number == 1 ||
+            AppState.P.AdminIslandAccess.GetValueOrDefault(island.Number, AppState.P.Islands.Contains(island.Number)));
 
     // открывает остров, предыдущий которого пройден; true — что-то открылось и прогресс надо сохранить
     public static bool Update()
@@ -61,7 +53,8 @@ public static class Islands
         for (int i = 1; i < All.Length; i++)
         {
             var island = All[i];
-            if (island.Soon || AppState.P.Islands.Contains(island.Number)) continue;
+            if (island.Soon || AppState.P.Islands.Contains(island.Number) ||
+                !AppState.P.AdminIslandAccess.GetValueOrDefault(island.Number, true)) continue;
             var prev = All[i - 1];
             if (!IsOpen(prev) || !Finished(prev)) continue;
             AppState.P.Islands.Add(island.Number);

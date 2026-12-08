@@ -25,15 +25,25 @@ public static partial class AuthEndpoints
     // приложение продлевает токен при запуске: активного пользователя не выкидывает через 30 дней
     static async Task<IResult> Refresh(ClaimsPrincipal me, NpgsqlDataSource db, Tokens tokens)
     {
-        await using var cmd = db.CreateCommand(
-            "select id, login, display_name, role, is_blocked from psypath.users where id = $1");
+        await using var cmd = db.CreateCommand("""
+            select u.id, u.login, u.display_name, u.role, u.is_blocked, u.session_version, p.lesson_progress_version
+            from psypath.users u join psypath.progress p on p.user_id = u.id where u.id = $1
+            """);
         cmd.Parameters.AddWithValue(me.UserId());
         await using var r = await cmd.ExecuteReaderAsync();
         if (!await r.ReadAsync()) return Errors.Unauthorized("Пользователь не найден");
         if (r.GetBoolean(4)) return Errors.Forbidden("Аккаунт заблокирован");
 
+        long sessionVersion = r.GetInt64(5);
+        if (me.FindFirstValue("session_version") is string version
+                ? version != sessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : sessionVersion != 0)
+            return Errors.Unauthorized("Сессия истекла, войди заново");
+        long lessonProgressVersion = r.GetInt64(6);
+        if (me.LessonProgressVersion() != lessonProgressVersion)
+            return Errors.Unauthorized("Прогресс уроков обновился. Войди заново.");
         var user = new UserDto(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3));
-        return Results.Ok(new AuthResponse(tokens.Create(user.Id, user.Role), user));
+        return Results.Ok(new AuthResponse(tokens.Create(user.Id, user.Role, sessionVersion, lessonProgressVersion), user));
     }
 
     static async Task<IResult> Register(AuthRequest req, NpgsqlDataSource db, Tokens tokens)
@@ -79,8 +89,10 @@ public static partial class AuthEndpoints
 
     static async Task<IResult> Login(AuthRequest req, NpgsqlDataSource db, Tokens tokens)
     {
-        await using var cmd = db.CreateCommand(
-            "select id, login, password_hash, display_name, role, is_blocked from psypath.users where lower(login) = lower($1)");
+        await using var cmd = db.CreateCommand("""
+            select u.id, u.login, u.password_hash, u.display_name, u.role, u.is_blocked, u.session_version, p.lesson_progress_version
+            from psypath.users u join psypath.progress p on p.user_id = u.id where lower(u.login) = lower($1)
+            """);
         cmd.Parameters.AddWithValue((req.Login ?? "").Trim());
         await using var r = await cmd.ExecuteReaderAsync();
         if (!await r.ReadAsync() || !BCrypt.Net.BCrypt.Verify(req.Password ?? "", r.GetString(2)))
@@ -89,13 +101,15 @@ public static partial class AuthEndpoints
             return Errors.Forbidden("Аккаунт заблокирован");
 
         var user = new UserDto(r.GetInt64(0), r.GetString(1), r.GetString(3), r.GetString(4));
+        long sessionVersion = r.GetInt64(6);
+        long lessonProgressVersion = r.GetInt64(7);
         await r.DisposeAsync();
 
         await using var upd = db.CreateCommand("update psypath.users set last_login_at = now() where id = $1");
         upd.Parameters.AddWithValue(user.Id);
         await upd.ExecuteNonQueryAsync();
 
-        return Results.Ok(new AuthResponse(tokens.Create(user.Id, user.Role), user));
+        return Results.Ok(new AuthResponse(tokens.Create(user.Id, user.Role, sessionVersion, lessonProgressVersion), user));
     }
 }
 

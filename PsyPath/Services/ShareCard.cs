@@ -11,9 +11,9 @@ public static class ShareCard
         if (!await LessonGate.WaitAsync(0)) return true;
         try
         {
-            using var mascot = await FileSystem.OpenAppPackageFileAsync("share_mascot.png");
-            using var regular = await FileSystem.OpenAppPackageFileAsync("share_regular.ttf");
-            using var bold = await FileSystem.OpenAppPackageFileAsync("share_bold.ttf");
+            using var mascot = await FileSystem.OpenAppPackageFileAsync("share_mascot.webp");
+            using var regular = await FileSystem.OpenAppPackageFileAsync("Nunito-Regular.ttf");
+            using var bold = await FileSystem.OpenAppPackageFileAsync("Nunito-ExtraBold.ttf");
             byte[] png = await Task.Run(() => LessonShareCardRenderer.Render(result, mascot, regular, bold));
             string path = Path.Combine(FileSystem.CacheDirectory, $"psychea_lesson_{Guid.NewGuid():N}.png");
             await File.WriteAllBytesAsync(path, png);

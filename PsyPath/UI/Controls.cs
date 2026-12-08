@@ -728,7 +728,7 @@ public abstract class BasePage : ContentPage
     protected readonly Grid Root = new();
     readonly bool isTab;
     View? body;
-    View? mapTabs;
+    MapTabBar? mapTabs;
     Layout? tabContent;
     Thickness tabContentPadding;
     bool? landscape;
@@ -762,11 +762,11 @@ public abstract class BasePage : ContentPage
     {
         this.body = body;
         ApplyWidth();
-        Root.Children.Clear();
-        Root.Children.Add(CreateBackdrop());
-        Root.Children.Add(body);
-        if (mapTabs != null) mapTabs.SizeChanged -= OnMapTabsSizeChanged;
-        mapTabs = null;
+        // Панель остаётся в дереве, когда вкладка обновляет содержимое во время перехода.
+        for (int i = Root.Children.Count - 1; i >= 0; i--)
+            if (!ReferenceEquals(Root.Children[i], mapTabs)) Root.Children.RemoveAt(i);
+        Root.Children.Insert(0, CreateBackdrop());
+        Root.Children.Insert(1, body);
         tabContent = isTab ? scrollContent : null;
         if (tabContent != null) tabContentPadding = tabContent.Padding;
         MapTabsClearance = 0;
@@ -845,6 +845,7 @@ public abstract class BasePage : ContentPage
         navigating = false;
         Refresh();
         EnsureMapTabs();
+        if (mapTabs != null && Shell.Current is AppShell shell) shell.AnimateTabs(mapTabs);
         _ = PlayEnter();
     }
 
@@ -860,7 +861,7 @@ public abstract class BasePage : ContentPage
     // вкладки проявляются, открытые поверх экраны въезжают справа
     async Task PlayEnter()
     {
-        if (!AnimateEnter || Content is not View v) return;
+        if (!AnimateEnter || (isTab ? body : Content) is not View v) return;
         v.CancelAnimations();
         v.Opacity = 0;
         if (isTab)

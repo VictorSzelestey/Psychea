@@ -1,4 +1,33 @@
+using SkiaSharp;
+using SkiaSharp.Views.Maui;
+using SkiaSharp.Views.Maui.Controls;
+
 namespace PsyPath.UI;
+
+internal sealed class AstralGateLight : SKCanvasView
+{
+    public AstralGateLight() => InputTransparent = true;
+
+    protected override Size MeasureOverride(double widthConstraint, double heightConstraint) => Size.Zero;
+
+    protected override void OnPaintSurface(SKPaintSurfaceEventArgs e)
+    {
+        var canvas = e.Surface.Canvas;
+        canvas.Clear(SKColors.Transparent);
+        float side = Math.Min(e.Info.Width, e.Info.Height);
+        if (side <= 0) return;
+
+        // Центр в прозрачном проёме квадратного спрайта, с учётом полей AspectFit.
+        var center = new SKPoint((e.Info.Width - side) / 2 + side * .544f,
+            (e.Info.Height - side) / 2 + side * .376f);
+        float radius = side * .13f;
+        using var glow = SKShader.CreateRadialGradient(center, radius,
+            [SKColor.Parse("#FFFACB"), SKColor.Parse("#FFD46A"), SKColor.Parse("#FFA531").WithAlpha(0)],
+            [0f, .58f, 1f], SKShaderTileMode.Clamp);
+        using var paint = new SKPaint { IsAntialias = true, Shader = glow };
+        canvas.DrawCircle(center.X, center.Y, radius, paint);
+    }
+}
 
 // облака перехода между картой и островом: две гряды съезжаются с краёв и закрывают экран, потом разъезжаются.
 // Progress 0 — облаков не видно, 1 — экран закрыт целиком
@@ -118,7 +147,7 @@ class DecorDrawable(string kind, int variant, float circle) : IDrawable
             case "crystal": Reason(canvas, cx, cy, r); break;
             case "vine": Jungle(canvas, cx, cy, r); break;
             case "star": Night(canvas, cx, cy, r); break;
-            case "gold": Laurel(canvas, cx, cy, r); break;
+            case "gold": Astral(canvas, cx, cy, r); break;
         }
     }
 
@@ -386,18 +415,33 @@ class DecorDrawable(string kind, int variant, float circle) : IDrawable
         canvas.FillCircle(x + s * 0.45f, y - s * 0.3f, s * 0.85f);
     }
 
-    // золотые лавровые ветви по бокам кружка — для Астрала
-    void Laurel(ICanvas canvas, float cx, float cy, float r)
+    // Золотые ветви и светлый орнамент повторяют узор на фонтанах и воротах Астрала.
+    static void Astral(ICanvas canvas, float cx, float cy, float r)
     {
-        var gold = Color.FromArgb("#D9A93A");
-        var light = Color.FromArgb("#F3D27A");
+        var rim = Color.FromArgb("#92611B");
+        var gold = Color.FromArgb("#C48826");
+        var light = Color.FromArgb("#F2C760");
+        float distance = r + 2.2f;
+        canvas.StrokeSize = 1.15f;
+        canvas.StrokeColor = rim;
         foreach (int side in new[] { -1, 1 })
-            for (int i = 0; i < 4; i++)
+        {
+            var branch = new PathF();
+            branch.MoveTo(cx + side * 2, cy + distance);
+            branch.QuadTo(cx + side * (distance + 5), cy + distance * .62f,
+                cx + side * distance * .9f, cy - distance * .47f);
+            canvas.DrawPath(branch);
+            for (int i = 0; i < 5; i++)
             {
-                double a = (90 + side * (40 + i * 28)) * Math.PI / 180;
-                float x = cx + (float)Math.Cos(a) * (r + 4), y = cy + (float)Math.Sin(a) * (r + 4);
-                Leaf(canvas, x, y, r * 0.32f, (float)(a * 180 / Math.PI) - side * 70, i % 2 == 0 ? gold : light);
+                float t = (i + 1) / 6f, u = 1 - t;
+                float x = cx + side * (2 * u * u + 2 * t * u * (distance + 5) + t * t * distance * .9f);
+                float y = cy + distance * (u * u + 2 * t * u * .62f - t * t * .47f);
+                float angle = -25 - i * 13;
+                Leaf(canvas, x, y, r * .27f, side > 0 ? angle : 180 - angle, i % 2 == 0 ? gold : light);
             }
+        }
+        Sparkle(canvas, cx, cy - distance, 2.9f, rim);
+        Sparkle(canvas, cx, cy - distance, 1.75f, light);
     }
 }
 

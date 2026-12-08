@@ -29,6 +29,22 @@ public static class AdminStore
         }
     }
 
+    public static void DiscardDeletedAccount(long target)
+    {
+        lock (Disk)
+        {
+            long owner = Api.User?.Id ?? 0;
+            if (!Allowed(owner)) return;
+            var edits = Read<PendingEdit>(owner, "queue");
+            edits.RemoveAll(edit => edit.Target == target);
+            Write(owner, "queue", edits);
+            var snapshots = Read<AdminSnapshot>(owner, "snapshot");
+            snapshots.RemoveAll(snapshot => snapshot.Key == $"user/{target}" ||
+                snapshot.Key == "summary" || snapshot.Key.StartsWith("page/"));
+            Write(owner, "snapshot", snapshots);
+        }
+    }
+
     static bool Allowed(long id) => Api.LoggedIn && Api.User is { IsAdmin: true } user && user.Id == id;
 
     public static async Task<ApiResult> Fetch(string key, string path)

@@ -57,11 +57,21 @@ async Task<HttpStatusCode> Request(HttpMethod method, string path, string? id, s
 }
 foreach (var (method, path) in new[] { (HttpMethod.Get, "/api/admin/users"), (HttpMethod.Get, "/api/admin/users/3"),
     (HttpMethod.Get, "/api/admin/stats"), (HttpMethod.Get, "/api/admin/summary"),
-    (HttpMethod.Put, "/api/admin/users/3/metrics"), (HttpMethod.Put, "/api/admin/users/3/role") })
+    (HttpMethod.Put, "/api/admin/users/3/metrics"), (HttpMethod.Put, "/api/admin/users/3/role"),
+    (HttpMethod.Put, "/api/admin/users/3/islands/2"), (HttpMethod.Post, "/api/admin/users/3/messages"),
+    (HttpMethod.Delete, "/api/admin/users/3") })
 {
-    string? body = method == HttpMethod.Put ? """{"role":"manager"}""" : null;
+    string? body = path switch
+    {
+        "/api/admin/users/3/islands/2" => """{"open":true}""",
+        "/api/admin/users/3/messages" => """{"text":"Test"}""",
+        _ when method == HttpMethod.Put => """{"role":"manager"}""",
+        _ => null
+    };
     Check(await Request(method, path, "2", body, probe: true, claim: "admin") == HttpStatusCode.Forbidden,
         "manager denied " + method + " " + path + " even with old admin claim");
+    Check(await Request(method, path, "3", body, probe: true) == HttpStatusCode.Forbidden,
+        "regular user denied " + method + " " + path);
     Check(await Request(method, path, "1", body, probe: true) == HttpStatusCode.NoContent,
         "current administrator allowed " + method + " " + path);
 }

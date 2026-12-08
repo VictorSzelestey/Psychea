@@ -3,7 +3,7 @@ using Microsoft.Maui.Controls.Shapes;
 namespace PsyPath.UI;
 
 // аватарки игрока: три кота, животные темпераментов в спокойной позе и платные из магазина (Price > 0).
-// Картинка — Resources/Images/ava_<id>.png. Все id остаются в списке: топ показывает чужие купленные аватарки
+// Картинка — Resources/Images/ava_<id>.webp. Все id остаются в списке: топ показывает чужие купленные аватарки
 public static class Avatars
 {
     public static readonly (string Id, string Name, int Price)[] All =
@@ -31,7 +31,7 @@ public static class Avatars
     {
         View content;
         if (Exists(id))
-            content = new Image { Source = $"ava_{id}.png", Aspect = Aspect.AspectFill, WidthRequest = size, HeightRequest = size };
+            content = new Image { Source = $"ava_{id}.webp", Aspect = Aspect.AspectFill, WidthRequest = size, HeightRequest = size };
         else
         {
             string letter = name.Trim().Length > 0 ? name.Trim()[..1].ToUpperInvariant() : "?";

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Npgsql;
 
 namespace PsyPath.Api;
@@ -10,14 +11,17 @@ public static class AdminEndpoints
     {
         var g = app.MapGroup("/api/admin").RequireAuthorization("admin");
         app.MapPost("/api/staff/messages", AdminActions.Message).RequireAuthorization("content");
-        app.MapGet("/api/me/inbox", AdminActions.Inbox).RequireAuthorization();
-        app.MapDelete("/api/me/inbox/{id:long}", AdminActions.Acknowledge).RequireAuthorization();
+        app.MapGet("/api/me/inbox", AdminActions.Inbox).RequireAuthorization("account");
+        app.MapDelete("/api/me/inbox/{id:long}", AdminActions.Acknowledge).RequireAuthorization("account");
         g.MapPut("/users/{id:long}/metrics", AdminActions.Edit);
         g.MapGet("/summary", Summary);
         g.MapGet("/stats", Stats);
         g.MapGet("/users", Users);
         g.MapGet("/users/{id:long}", UserDetails);
         g.MapPut("/users/{id:long}/role", SetRole);
+        g.MapPut("/users/{id:long}/islands/{island:int}", AdminActions.SetIslandAccess);
+        g.MapPost("/users/{id:long}/messages", AdminActions.MessageUser);
+        g.MapDelete("/users/{id:long}", AdminActions.DeleteAccount);
         // Отдельная группа: политики admin и content не должны складываться.
         app.MapGroup("/api/admin").RequireAuthorization("content").MapContentAdmin();
     }
@@ -125,7 +129,9 @@ public static class AdminEndpoints
         object user;
         await using (var cmd = db.CreateCommand("""
             select u.login, u.display_name, u.role, u.created_at, u.last_login_at,
-                   p.rating, p.total_xp, p.streak, p.last_active, p.answered, p.correct, p.updated_at
+                   p.rating, p.total_xp, p.streak, p.last_active, p.answered, p.correct, p.updated_at,
+                   coalesce(p.data->'Islands', p.data->'islands', '[]'::jsonb)::text,
+                   coalesce(p.data->'AdminIslandAccess', '{}'::jsonb)::text
             from psypath.users u join psypath.progress p on p.user_id = u.id
             where u.id = $1
             """))
@@ -134,6 +140,8 @@ public static class AdminEndpoints
             await using var r = await cmd.ExecuteReaderAsync();
             if (!await r.ReadAsync()) return Errors.NotFound("Пользователь не найден");
             int answered = r.GetInt32(9);
+            using var islands = JsonDocument.Parse(r.GetString(12));
+            using var access = JsonDocument.Parse(r.GetString(13));
             user = new
             {
                 id,
@@ -148,7 +156,9 @@ public static class AdminEndpoints
                 streak = r.GetInt32(7),
                 lastActive = r.IsDBNull(8) ? null : r.GetFieldValue<DateOnly>(8).ToString("yyyy-MM-dd"),
                 answered,
-                accuracy = answered == 0 ? 0 : (int)Math.Round(r.GetInt32(10) * 100.0 / answered)
+                accuracy = answered == 0 ? 0 : (int)Math.Round(r.GetInt32(10) * 100.0 / answered),
+                islands = islands.RootElement.Clone(),
+                islandAccess = access.RootElement.Clone()
             };
         }
 
@@ -162,7 +172,7 @@ public static class AdminEndpoints
             await using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())
             {
-                using var scores = System.Text.Json.JsonDocument.Parse(r.GetString(2));
+                using var scores = JsonDocument.Parse(r.GetString(2));
                 questionnaires.Add(new
                 {
                     questionnaireId = r.GetString(0),

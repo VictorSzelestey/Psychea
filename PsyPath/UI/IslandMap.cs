@@ -17,7 +17,7 @@ public class IslandMap : ContentView
     static readonly TimeSpan HoldDelay = TimeSpan.FromMilliseconds(220);
     readonly AbsoluteLayout layer = new();
     readonly Grid water = new();
-    readonly Dictionary<int, (Image Gray, View Lock, Label Caption, MenuButton Button)> locked = new();
+    readonly Dictionary<int, (Image Gray, View Lock, Label Caption, MenuButton Button, View? GateLight)> locked = new();
     readonly List<(Island Island, Rect ArtSlot, AbsoluteLayout Art, Grid Caption)> shores = new();
     readonly List<(Island Island, Rect[] Bands)> land = new();
     readonly IDispatcherTimer steering;
@@ -65,8 +65,14 @@ public class IslandMap : ContentView
             var artSlot = new Rect(center - artWidth / 2, 0, artWidth, 1);
             var art = new AbsoluteLayout { InputTransparent = true };
             art.Children.Add(Place(new ShoreFoam(island.Image), artSlot));
-            art.Children.Add(Place(new Image { Source = $"island_{island.Image}.png", Aspect = Aspect.AspectFit, InputTransparent = true }, artSlot));
-            var gray = new Image { Source = $"island_{island.Image}_gray.png", Aspect = Aspect.AspectFit, InputTransparent = true, Opacity = showLocked ? 1 : 0 };
+            View? gateLight = null;
+            if (island.Image == "astral")
+            {
+                gateLight = new AstralGateLight { Opacity = showLocked ? 0 : 1 };
+                art.Children.Add(Place(gateLight, artSlot));
+            }
+            art.Children.Add(Place(new Image { Source = $"island_{island.Image}.webp", Aspect = Aspect.AspectFit, InputTransparent = true }, artSlot));
+            var gray = new Image { Source = $"island_{island.Image}_gray.webp", Aspect = Aspect.AspectFit, InputTransparent = true, Opacity = showLocked ? 1 : 0 };
             art.Children.Add(Place(gray, artSlot));
 
             var caption = MapMenu.Label(Caption(island, !showLocked), 9 * MapScale, palette.Ink, "MapHeadline");
@@ -77,7 +83,7 @@ public class IslandMap : ContentView
             pill.MinimumHeightRequest = 20 * MapScale;
             var lessons = Islands.LessonsOf(island);
             var islandTheme = Islands.ThemeOf(island);
-            var badge = ProgressRing.Wrap(pill, lessons.Count(AppState.IsPassed), lessons.Count,
+            var badge = ProgressRing.Wrap(pill, lessons.Count(lesson => Islands.IsPassed(island, lesson)), lessons.Count,
                 islandTheme.Dark ? islandTheme.Hill : islandTheme.Primary, 28);
             var face = new Border { Content = badge, StrokeThickness = 0, VerticalOptions = LayoutOptions.Start };
 
@@ -93,14 +99,14 @@ public class IslandMap : ContentView
             {
                 var lockBadge = LockBadge(island.Soon);
                 art.Children.Add(Place(lockBadge, new Rect(box.X + box.Width / 2 - 0.07, .10, 0.14, .43)));
-                locked[island.Number] = (gray, lockBadge, caption, button);
+                locked[island.Number] = (gray, lockBadge, caption, button, gateLight);
             }
             shores.Add((island, artSlot, art, pillHost));
             terrain.Children.Add(art);
             layer.Children.Add(pillHost);
         }
 
-        boat = new Image { Source = "map_manul.png", Aspect = Aspect.AspectFit };
+        boat = new Image { Source = "map_manul.webp", Aspect = Aspect.AspectFit };
         SemanticProperties.SetDescription(boat, "Манул в лодке");
         SemanticProperties.SetHint(boat, "Открывает подсказку. Чтобы плыть, удерживай воду или перетащи лодку.");
         ConnectInput();
@@ -120,7 +126,7 @@ public class IslandMap : ContentView
     Border CreatePrompt(MapPalette palette)
     {
         var lessonIsland = Islands.All.FirstOrDefault(island =>
-            Islands.IsOpen(island) && Islands.LessonsOf(island).Any(lesson => !AppState.IsPassed(lesson)));
+            Islands.IsOpen(island) && Islands.LessonsOf(island).Any(lesson => !Islands.IsPassed(island, lesson)));
         var text = new VerticalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center };
         text.Children.Add(Ui.Text("Изучай психологию вместе с манулом!", 17, palette.Ink, true));
         text.Children.Add(Ui.Text(lessonIsland != null ? "Маленькие шаги — большие перемены ♥" :
@@ -439,7 +445,8 @@ public class IslandMap : ContentView
         if (island.Soon) return island.Name.ToUpperInvariant() + " · СКОРО";
         if (!open) return island.Name.ToUpperInvariant();
         var lessons = Islands.LessonsOf(island);
-        return $"{island.Name.ToUpperInvariant()} · {lessons.Count(AppState.IsPassed)}/{lessons.Count}";
+        if (lessons.Count == 0) return island.Name.ToUpperInvariant();
+        return $"{island.Name.ToUpperInvariant()} · {lessons.Count(lesson => Islands.IsPassed(island, lesson))}/{lessons.Count}";
     }
 
     // пропорциональные координаты AbsoluteLayout: x и y — доля свободного места, а не стороны, поэтому пересчёт
@@ -545,7 +552,8 @@ public class IslandMap : ContentView
                     l.Lock.Spin(38, 620),
                     l.Lock.Fade(0, 620));
                 var color = l.Gray.Fade(0, 1100);
-                await Task.WhenAll(fall, color);
+                var gateLight = l.GateLight?.Fade(1, 620) ?? Task.CompletedTask;
+                await Task.WhenAll(fall, color, gateLight);
                 // упавший замок убирается целиком: у прозрачного осталась бы тень
                 l.Lock.IsVisible = false;
                 l.Caption.Text = Caption(island, true);

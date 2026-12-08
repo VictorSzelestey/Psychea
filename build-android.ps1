@@ -34,8 +34,11 @@ foreach ($name in @('DotnetExecutable', 'AndroidSdkDirectory', 'JavaSdkDirectory
 }
 $outputDirectory = $settings.AndroidOutputDirectory
 if (-not [IO.Path]::IsPathRooted($outputDirectory)) { $outputDirectory = Join-Path $PSScriptRoot $outputDirectory }
-$outputDirectory = [IO.Path]::GetFullPath($outputDirectory).TrimEnd('\', '/') + '/'
-$publishDirectory = $outputDirectory + 'publish/'
+$outputDirectory = [IO.Path]::GetFullPath($outputDirectory)
+# AOT images must be generated against the assemblies packaged in this APK.
+$buildDirectory = Join-Path $outputDirectory ([IO.Path]::GetRandomFileName())
+New-Item -ItemType Directory -Path $buildDirectory | Out-Null
+$publishDirectory = Join-Path $buildDirectory 'publish/'
 
 $previousEnvironment = @{}
 foreach ($name in @('AndroidSigningKeyPass', 'AndroidSigningStorePass', 'JAVA_HOME', 'ANDROID_HOME', 'DOTNET_ROOT')) {
@@ -49,13 +52,21 @@ try {
     $env:DOTNET_ROOT = Split-Path $settings.DotnetExecutable
     $arguments = @('publish', (Join-Path $PSScriptRoot 'PsyPath/PsyPath.csproj'),
         '-f', 'net9.0-android', '-c', 'Release', '-p:AndroidPackageFormats=apk',
+        '--artifacts-path', $buildDirectory,
         '-p:AndroidKeyStore=true', "-p:AndroidSigningKeyStore=$($settings.AndroidSigningKeyStore)",
         "-p:AndroidSigningKeyAlias=$($settings.AndroidSigningKeyAlias)",
         '-p:AndroidSigningKeyPass=env:AndroidSigningKeyPass',
         '-p:AndroidSigningStorePass=env:AndroidSigningStorePass',
-        "-p:OutputPath=$outputDirectory", "-p:PublishDir=$publishDirectory",
+        "-p:PublishDir=$publishDirectory",
         "-p:AndroidSdkDirectory=$($settings.AndroidSdkDirectory)",
         "-p:JavaSdkDirectory=$($settings.JavaSdkDirectory)")
+    if ($settings.PsyPathApiUrl) {
+        $apiUri = [Uri]$settings.PsyPathApiUrl
+        if (-not $apiUri.IsAbsoluteUri -or $apiUri.Scheme -ne 'https') {
+            throw 'Set PsyPathApiUrl to the HTTPS API URL.'
+        }
+        $arguments += "-p:PsyPathApiUrl=$($settings.PsyPathApiUrl)"
+    }
     & $settings.DotnetExecutable @arguments
     if ($LASTEXITCODE -ne 0) { throw "Android publish failed (exit $LASTEXITCODE)." }
     $apk = Join-Path $publishDirectory 'com.psypath.app-Signed.apk'

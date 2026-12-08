@@ -5,7 +5,7 @@ namespace PsyPath.Services;
 // офлайн-режим: прогресс и результаты копятся в телефоне и уходят на сервер, когда появится сеть
 public static class Sync
 {
-    record OutItem(string Path, string Json);
+    record OutItem(string Path, string Json, long LessonProgressVersion = 0);
 
     static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
     static readonly SemaphoreSlim Gate = new(1, 1);
@@ -51,17 +51,20 @@ public static class Sync
 
     public static void MarkDirty() => Dirty = true;
 
-    public static void Lesson(string lessonId, int accuracy, int mistakes, int xp) =>
-        Enqueue("/api/me/lessons", new { lessonId, accuracy, mistakes, xp });
+    public static void Lesson(string lessonId, int accuracy, int mistakes, int xp)
+    {
+        long lessonProgressVersion = AppState.P.LessonProgressVersion;
+        Enqueue("/api/me/lessons", new { lessonId, accuracy, mistakes, xp, lessonProgressVersion }, lessonProgressVersion);
+    }
 
     public static void Questionnaire(string questionnaireId, string headline, object scores) =>
         Enqueue("/api/me/questionnaires", new { questionnaireId, headline, scores });
 
-    static void Enqueue(string path, object body)
+    static void Enqueue(string path, object body, long lessonProgressVersion = 0)
     {
         if (!Api.LoggedIn) return;
         var list = Outbox;
-        list.Add(new OutItem(path, JsonSerializer.Serialize(body, Web)));
+        list.Add(new OutItem(path, JsonSerializer.Serialize(body, Web), lessonProgressVersion));
         // очередь не растёт бесконечно: самые старые записи уходят первыми и первыми теряются
         if (list.Count > 200) list.RemoveRange(0, list.Count - 200);
         Outbox = list;
@@ -75,6 +78,12 @@ public static class Sync
         Dirty = false;
         Outbox = new();
         Changed?.Invoke();
+    }
+
+    internal static void DropStaleLessons(long version)
+    {
+        Dirty = false;
+        Outbox = Outbox.Where(item => item.Path != "/api/me/lessons" || item.LessonProgressVersion == version).ToList();
     }
 
     // нет сети, сервер упал, лимит запросов — запись остаётся в очереди
@@ -91,6 +100,7 @@ public static class Sync
         }
         try
         {
+            if (!Dirty && Outbox.Count == 0) await AppState.RefreshResetProgress();
             do
             {
                 again = false;
@@ -100,6 +110,16 @@ public static class Sync
                     Dirty = false;
                     var progress = AppState.P;
                     var r = await Api.PushProgress(progress);
+                    if (r.Status == 409 && ReferenceEquals(progress, AppState.P))
+                    {
+                        if (!await AppState.RefreshResetProgress())
+                        {
+                            if (ReferenceEquals(progress, AppState.P)) Dirty = true;
+                            break;
+                        }
+                        again = true;
+                        continue;
+                    }
                     if (r.Ok && ReferenceEquals(progress, AppState.P) &&
                         r.Body.TryGetProperty("adminRevision", out var revision) &&
                         revision.GetString() != progress.AdminRevision)
@@ -119,7 +139,18 @@ public static class Sync
                 bool stop = false;
                 while (!stop && Outbox is { Count: > 0 } list)
                 {
+                    if (list[0].Path == "/api/me/lessons" && list[0].LessonProgressVersion != AppState.P.LessonProgressVersion)
+                    {
+                        list.RemoveAt(0);
+                        Outbox = list;
+                        continue;
+                    }
                     var r = await Api.PostJson(list[0].Path, list[0].Json);
+                    if (r.Status == 409 && list[0].Path == "/api/me/lessons")
+                    {
+                        stop = !await AppState.RefreshResetProgress();
+                        continue;
+                    }
                     if (!r.Ok && Transient(r))
                     {
                         stop = true;

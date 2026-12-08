@@ -6,6 +6,7 @@ namespace PsyPath.Views;
 public class LoginPage : BasePage
 {
     bool register;
+    bool recovery;
     bool busy;
     // пароль виден: переключается глазиком справа в поле
     bool showPassword;
@@ -14,6 +15,7 @@ public class LoginPage : BasePage
     Entry login = new();
     Entry password = new();
     Entry name = new();
+    Entry recoveryCode = new();
     Label status = Ui.Text("", 12, Pal.RedInk, true);
 
     public LoginPage() : base(true)
@@ -41,26 +43,41 @@ public class LoginPage : BasePage
     View Build()
     {
         login = MakeEntry("например, ivan_92", login.Text);
-        password = MakeEntry(register ? "не короче 6 символов" : "", password.Text, !showPassword);
+        password = MakeEntry(register || recovery ? "не короче 6 символов" : "", password.Text, !showPassword);
         name = MakeEntry("как к тебе обращаться", name.Text);
+        recoveryCode = MakeEntry("", recoveryCode.Text);
+        recoveryCode.MaxLength = 24;
         status = Ui.Text(status.Text, 12, status.TextColor, true);
 
         var stack = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(20, 16, 20, 28) };
-        stack.Children.Add(new Heading(register ? "РЕГИСТРАЦИЯ" : "ВХОД", 26));
+        stack.Children.Add(new Heading(recovery ? "ВОССТАНОВЛЕНИЕ" : register ? "РЕГИСТРАЦИЯ" : "ВХОД", 26));
         stack.Children.Add(Ui.Mood("study", IsLandscape ? 80 : 130));
         // подпись над полем всегда видна, подсказка внутри поля — только пример
         stack.Children.Add(Labeled("ЛОГИН", login, register ? "3–32 символа: латиница, цифры, _ . -" : null));
-        stack.Children.Add(Labeled("ПАРОЛЬ", PasswordRow(), null));
+        if (recovery)
+            stack.Children.Add(Labeled("ОДНОРАЗОВЫЙ КОД", recoveryCode, "Запроси код у администратора."));
+        stack.Children.Add(Labeled(recovery ? "НОВЫЙ ПАРОЛЬ" : "ПАРОЛЬ", PasswordRow(), null));
         if (register)
             stack.Children.Add(Labeled("ИМЯ (НЕОБЯЗАТЕЛЬНО)", name, null));
 
         stack.Children.Add(status);
 
-        var go = new Btn(register ? "СОЗДАТЬ АККАУНТ ▶" : "ВОЙТИ ▶", Pal.Violet, Pal.OnAccent);
+        var go = new Btn(recovery ? "СОХРАНИТЬ ПАРОЛЬ" : register ? "СОЗДАТЬ АККАУНТ ▶" : "ВОЙТИ ▶", Pal.Violet, Pal.OnAccent);
         go.Clicked += async (s, e) => await Submit();
         stack.Children.Add(go);
 
-        stack.Children.Add(Form.Link(register ? "УЖЕ ЕСТЬ АККАУНТ? ВОЙТИ" : "НЕТ АККАУНТА? РЕГИСТРАЦИЯ", Pal.TealInk, async () =>
+        if (!register)
+            stack.Children.Add(Form.Link(recovery ? "НАЗАД КО ВХОДУ" : "ЗАБЫЛ ПАРОЛЬ?", Pal.TealInk, async () =>
+            {
+                if (busy) return;
+                recovery = !recovery;
+                password.Text = recoveryCode.Text = status.Text = "";
+                showPassword = false;
+                await SwapBody(Build());
+            }, TextAlignment.Center));
+
+        if (!recovery)
+            stack.Children.Add(Form.Link(register ? "УЖЕ ЕСТЬ АККАУНТ? ВОЙТИ" : "НЕТ АККАУНТА? РЕГИСТРАЦИЯ", Pal.TealInk, async () =>
         {
             if (busy) return;
             register = !register;
@@ -132,6 +149,11 @@ public class LoginPage : BasePage
         if (busy) return;
         string l = (login.Text ?? "").Trim();
         string p = password.Text ?? "";
+        if (recovery)
+        {
+            await SubmitRecovery(l, p);
+            return;
+        }
         if (l.Length == 0 || p.Length == 0)
         {
             Show("Введи логин и пароль", Pal.RedInk);
@@ -157,6 +179,33 @@ public class LoginPage : BasePage
         // fade: false — экран ожидания и так уже на месте, а новую страницу
         // проявит её собственный PlayEnter; второй fade поверх первого дал бы лишнее мигание
         await SwitchRoot(Start.Home(), fade: false);
+    }
+
+    async Task SubmitRecovery(string loginText, string newPassword)
+    {
+        string code = (recoveryCode.Text ?? "").Trim();
+        if (loginText.Length == 0 || code.Length == 0 || newPassword.Length < 6)
+        {
+            Show("Введи логин, код и новый пароль от 6 символов", Pal.RedInk);
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            Show("Сохраняю пароль…", Pal.Ink2);
+            var result = await Api.ResetPassword(loginText, code, newPassword);
+            if (!result.Ok)
+            {
+                Show(result.Error, Pal.RedInk);
+                return;
+            }
+            recovery = showPassword = false;
+            password.Text = recoveryCode.Text = "";
+            Show("Пароль изменён. Войди с новым паролем.", Pal.TealInk);
+            await SwapBody(Build());
+        }
+        finally { busy = false; }
     }
 
     async Task PlayWelcome(bool justRegistered)

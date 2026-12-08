@@ -15,7 +15,7 @@ public static class PromoEndpoints
     public static void MapPromo(this WebApplication app)
     {
         // подбор кодов перебором упирается в тот же лимит, что вход
-        app.MapGroup("/api/me").RequireAuthorization().MapPost("/promo", Redeem).RequireRateLimiting("auth");
+        app.MapGroup("/api/me").RequireAuthorization("account").MapPost("/promo", Redeem).RequireRateLimiting("auth");
 
         var admin = app.MapGroup("/api/admin/promo").RequireAuthorization("admin");
         admin.MapGet("/", List);
